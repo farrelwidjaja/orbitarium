@@ -37,7 +37,7 @@ function load() {
   frames = ws.map((w) => {
     const c = document.createElement('div'); c.className = 'cell'
     c.innerHTML = '<span>' + w + '×' + h + '</span>'
-    const f = document.createElement('iframe'); f.width = w; f.height = h; f.src = '/?uji=' + w
+    const f = document.createElement('iframe'); f.width = w; f.height = h; f.src = '/?uji=' + w + (q.has('tanpa3d') ? '&tanpa3d=1' : '')
     c.appendChild(f); $('#frames').appendChild(c); return f
   })
 }
@@ -99,7 +99,8 @@ async function run(states) {
     res[st] = frames.map((f) => ({ w: f.width, ...check(f) }))
   }
   window.__hasil = res
-  $('#out').textContent = JSON.stringify(res, null, 1)
+  const ringkas = Object.entries(res).map(([st, arr]) => st + ': ' + arr.map((r) => r.w + '→' + (r.issues.length + r.errors.length ? (r.issues.concat(r.errors.map(String))).join(' | ') : 'OK')).join(' ; ')).join('\n')
+  $('#out').textContent = 'SELESAI\n' + ringkas
   return res
 }
 $('#load').onclick = load
@@ -110,6 +111,7 @@ const q = new URLSearchParams(location.search)
 if (q.get('w')) $('#ws').value = q.get('w')
 if (q.get('h')) $('#hs').value = q.get('h')
 load()
+if (q.has('auto')) setTimeout(() => $('#run').click(), 4000)
 </script>
 </body>
 </html>

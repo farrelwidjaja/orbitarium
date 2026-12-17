@@ -1833,6 +1833,7 @@ kbd {
     height: 52dvh;
     border-radius: 22px 22px 0 0;
     border-bottom: 0;
+    background: rgba(12, 11, 16, 0.9);
     transform: translateY(105%);
     opacity: 1;
     transition:

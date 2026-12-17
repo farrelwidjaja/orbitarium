@@ -10,7 +10,9 @@ function Dialog({ title, onClose, children, className = '' }: { title: string; o
   useEffect(() => {
     const prev = document.activeElement as HTMLElement | null
     const first = ref.current?.querySelector<HTMLElement>('[data-autofocus]') ?? ref.current?.querySelector<HTMLElement>('button, input, select')
-    first?.focus()
+    first?.focus({ preventScroll: true })
+    const body = ref.current?.querySelector<HTMLElement>('.modal__body')
+    if (body) body.scrollTop = 0
     const trap = (e: KeyboardEvent) => {
       if (e.key !== 'Tab' || !ref.current) return
       const f = Array.from(ref.current.querySelectorAll<HTMLElement>('button:not([disabled]), input, select, [tabindex="0"]'))

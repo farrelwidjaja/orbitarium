@@ -53,7 +53,7 @@ function Switch({ label, desc, checked, onChange, kbd }: { label: string; desc?:
       <span className="switch__text">
         <span className="switch__label">
           {label}
-          {kbd && <kbd>{kbd}</kbd>}
+          {kbd && <kbd aria-hidden="true">{kbd}</kbd>}
         </span>
         {desc && <span className="switch__desc">{desc}</span>}
       </span>
@@ -66,12 +66,13 @@ function Switch({ label, desc, checked, onChange, kbd }: { label: string; desc?:
 }
 
 function Segmented<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void }) {
+  const id = `seg-${label.toLowerCase().replace(/\s+/g, '-')}`
   return (
     <div className="field">
-      <span className="field__label" id={`seg-${label}`}>
+      <span className="field__label" id={id}>
         {label}
       </span>
-      <div className="seg seg--wide" role="radiogroup" aria-labelledby={`seg-${label}`}>
+      <div className="seg seg--wide" role="radiogroup" aria-labelledby={id}>
         {options.map((o) => (
           <button key={o.value} role="radio" aria-checked={value === o.value} className={`seg__btn ${value === o.value ? 'is-on' : ''}`} onClick={() => onChange(o.value)}>
             {o.label}
@@ -125,7 +126,7 @@ export function SettingsModal() {
             <button className="btn" onClick={toggleFullscreen}>
               {s.isFullscreen ? <IconShrink /> : <IconExpand />}
               {s.isFullscreen ? 'Keluar layar penuh' : 'Layar penuh'}
-              <kbd>F</kbd>
+              <kbd aria-hidden="true">F</kbd>
             </button>
           )}
           <button
@@ -135,7 +136,7 @@ export function SettingsModal() {
               s.toggle('uiHidden')
             }}
           >
-            <IconEyeOff /> Sembunyikan UI <kbd>H</kbd>
+            <IconEyeOff /> Sembunyikan UI <kbd aria-hidden="true">H</kbd>
           </button>
         </div>
       </div>
@@ -238,6 +239,8 @@ export function SearchModal() {
             e.preventDefault()
             setActive((a) => Math.max(a - 1, 0))
           } else if (e.key === 'Enter' && results[active]) {
+            // Cegah Enter yang sama "menekan" tombol yang menerima fokus setelah dialog tertutup.
+            e.preventDefault()
             pick(results[active].id)
           }
         }}

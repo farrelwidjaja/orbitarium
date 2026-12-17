@@ -113,7 +113,7 @@ export const BODIES: Body[] = [
     missions: [
       { year: '1974', name: 'Mariner 10', text: 'Wahana pertama yang mengunjungi Merkurius, tiga kali terbang lintas pada 1974–1975.' },
       { year: '2011', name: 'MESSENGER', text: 'Wahana pertama yang mengorbit Merkurius (2011–2015) dan memetakan seluruh permukaannya.' },
-      { year: '2018', name: 'BepiColombo', text: 'Misi gabungan ESA dan JAXA yang diluncurkan 2018 dan dijadwalkan masuk orbit Merkurius pada akhir 2026.' },
+      { year: '2018', name: 'BepiColombo', text: 'Misi gabungan ESA dan JAXA yang diluncurkan 2018 dan masuk orbit Merkurius pada 21 November 2026. Penelitian utamanya dijadwalkan mulai April 2027.' },
     ],
     tourFact: 'Merkurius perlahan menyusut karena intinya mendingin.',
     compare: {
@@ -365,7 +365,7 @@ export const BODIES: Body[] = [
       { year: '1973', name: 'Pioneer 10', text: 'Wahana pertama yang terbang lintas Jupiter.' },
       { year: '1979', name: 'Voyager 1 dan 2', text: 'Menemukan cincin Jupiter dan gunung berapi aktif di Io.' },
       { year: '1995', name: 'Galileo', text: 'Wahana pertama yang mengorbit Jupiter (1995–2003) dan menjatuhkan wahana ke atmosfernya.' },
-      { year: '2016', name: 'Juno', text: 'Mengorbit sejak Juli 2016 dan meneliti bagian dalam serta kutub Jupiter.' },
+      { year: '2016', name: 'Juno', text: 'Mulai mengorbit Jupiter pada Juli 2016 untuk meneliti bagian dalam serta kutub planet itu.' },
     ],
     tourFact: 'Bintik Merah Besar adalah badai raksasa yang lebih lebar dari Bumi.',
     compare: {

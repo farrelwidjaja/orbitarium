@@ -25,6 +25,8 @@ export function Sun() {
   const surface = useRef<THREE.Mesh>(null)
   const corona = useRef<THREE.Mesh>(null)
   const hit = useRef<THREE.Mesh>(null)
+  const glowMat = useRef<THREE.SpriteMaterial>(null)
+  const hazeMat = useRef<THREE.SpriteMaterial>(null)
   const pointer = useBodyPointer('matahari', hit)
 
   const surfaceMat = useMemo(
@@ -110,8 +112,8 @@ export function Sun() {
   const hazeTex = useMemo(
     () =>
       radialTexture([
-        [0, 'rgba(255,120,40,0.35)'],
-        [0.5, 'rgba(255,107,26,0.08)'],
+        [0, 'rgba(255,120,40,0.28)'],
+        [0.5, 'rgba(255,107,26,0.05)'],
         [1, 'rgba(255,107,26,0)'],
       ]),
     [],
@@ -130,6 +132,17 @@ export function Sun() {
     if (corona.current) {
       corona.current.quaternion.copy(state.camera.quaternion)
     }
+    // Pendar dan kabut Matahari adalah sprite besar. Saat kamera berada di dalamnya
+    // (misalnya mengikuti Bumi), sprite itu akan menutupi layar dan mewarnai planet
+    // jadi jingga atau merah muda. Jadi keduanya memudar saat kamera mendekat.
+    const camDist = state.camera.position.length()
+    const focusOther = (() => {
+      const f = useApp.getState().focus
+      return f !== null && f !== 'matahari'
+    })()
+    if (glowMat.current) glowMat.current.opacity = THREE.MathUtils.smoothstep(camDist, r * 3.8, r * 6)
+    if (hazeMat.current)
+      hazeMat.current.opacity = THREE.MathUtils.smoothstep(camDist, r * 7, r * 16) * (focusOther ? 0.35 : 1)
     if (hit.current) hit.current.scale.setScalar(pointer.hitScale(r))
   })
 
@@ -142,10 +155,10 @@ export function Sun() {
         <planeGeometry args={[1, 1]} />
       </mesh>
       <sprite scale={7}>
-        <spriteMaterial map={glowTex} blending={THREE.AdditiveBlending} depthWrite={false} transparent toneMapped={false} />
+        <spriteMaterial ref={glowMat} map={glowTex} blending={THREE.AdditiveBlending} depthWrite={false} transparent toneMapped={false} />
       </sprite>
-      <sprite scale={22}>
-        <spriteMaterial map={hazeTex} blending={THREE.AdditiveBlending} depthWrite={false} transparent toneMapped={false} />
+      <sprite scale={13}>
+        <spriteMaterial ref={hazeMat} map={hazeTex} blending={THREE.AdditiveBlending} depthWrite={false} transparent toneMapped={false} />
       </sprite>
       <mesh ref={hit} {...pointer.handlers}>
         <sphereGeometry args={[1, 16, 12]} />

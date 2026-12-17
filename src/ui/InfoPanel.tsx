@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { BODY_MAP, NAV_ORDER } from '../data/bodies'
-import type { Body } from '../data/types'
+import { MOONS } from '../data/moons'
+import { SMALL_BODIES } from '../data/small'
+import { isBody, moonsOf, TARGET_MAP } from '../data/targets'
+import type { Target } from '../data/types'
 import { useApp } from '../state/store'
 import { IconChevronUp, IconClose, IconCompare, IconHome, IconNext, IconPrev } from './Icons'
 
@@ -15,19 +18,35 @@ function useIsDesktop() {
   return d
 }
 
-function PanelBody({ body }: { body: Body }) {
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="panel__section" aria-labelledby={`sec-${id}`}>
+      <h3 id={`sec-${id}`} className="panel__h">
+        {title}
+      </h3>
+      {children}
+    </section>
+  )
+}
+
+function PanelBody({ body }: { body: Target }) {
+  const focusOn = useApp((s) => s.focusOn)
+  const moons = isBody(body.id) ? moonsOf(body.id) : []
+  const parent = body.parent ? BODY_MAP[body.parent] : null
   return (
     <>
+      {parent && (
+        <button type="button" className="chiplink" onClick={() => focusOn(parent.id)}>
+          <IconPrev /> {`Kembali ke ${parent.name}`}
+        </button>
+      )}
       <div className="panel__desc">
         {body.description.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
       </div>
 
-      <section className="panel__section" aria-labelledby="sec-data">
-        <h3 id="sec-data" className="panel__h">
-          Data kunci
-        </h3>
+      <Section id="data" title="Data kunci">
         <dl className="stats">
           {body.stats.map((s) => (
             <div className="stat" key={s.label}>
@@ -39,35 +58,64 @@ function PanelBody({ body }: { body: Body }) {
             </div>
           ))}
         </dl>
-      </section>
+      </Section>
 
-      <section className="panel__section" aria-labelledby="sec-sejarah">
-        <h3 id="sec-sejarah" className="panel__h">
-          Sejarah
-        </h3>
-        {body.history.map((p, i) => (
-          <p key={i} className="panel__p">
-            {p}
+      {body.why && body.why.length > 0 && (
+        <Section id="penting" title="Kenapa penting?">
+          <ul className="facts">
+            {body.why.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {body.analogies && body.analogies.length > 0 && (
+        <Section id="analogi" title="Supaya terbayang">
+          <ul className="facts facts--analogy">
+            {body.analogies.map((f) => (
+              <li key={f}>{f}</li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      {moons.length > 0 && (
+        <Section id="satelit" title="Satelit yang dikenal">
+          <p className="panel__p panel__p--muted">
+            Pilih untuk terbang ke satelitnya. Daftar ini hanya memuat satelit utama, bukan seluruh satelit yang diketahui.
           </p>
-        ))}
-      </section>
+          <div className="moonchips">
+            {moons.map((m) => (
+              <button type="button" key={m.id} className="moonchip" onClick={() => focusOn(m.id)}>
+                <span className="dot" style={{ background: m.color }} aria-hidden="true" />
+                {m.name}
+              </button>
+            ))}
+          </div>
+        </Section>
+      )}
 
-      <section className="panel__section" aria-labelledby="sec-fakta">
-        <h3 id="sec-fakta" className="panel__h">
-          Fakta menarik
-        </h3>
+      {body.history.length > 0 && (
+        <Section id="sejarah" title="Sejarah">
+          {body.history.map((p, i) => (
+            <p key={i} className="panel__p">
+              {p}
+            </p>
+          ))}
+        </Section>
+      )}
+
+      <Section id="fakta" title="Fakta menarik">
         <ul className="facts">
           {body.facts.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
-      </section>
+      </Section>
 
       {body.missions.length > 0 && (
-        <section className="panel__section" aria-labelledby="sec-misi">
-          <h3 id="sec-misi" className="panel__h">
-            Misi penjelajahan
-          </h3>
+        <Section id="misi" title="Misi penjelajahan">
           <ol className="missions">
             {body.missions.map((m) => (
               <li key={m.name}>
@@ -79,10 +127,17 @@ function PanelBody({ body }: { body: Body }) {
               </li>
             ))}
           </ol>
-        </section>
+        </Section>
       )}
     </>
   )
+}
+
+/** Urutan navigasi Sebelumnya/Berikutnya untuk kelompok target yang sedang dilihat. */
+function navList(t: Target): string[] {
+  if (isBody(t.id)) return NAV_ORDER
+  if (t.group === 'satelit' && t.parent) return MOONS.filter((m) => m.parent === t.parent).map((m) => m.id)
+  return SMALL_BODIES.map((b) => b.id)
 }
 
 export function InfoPanel() {
@@ -106,10 +161,13 @@ export function InfoPanel() {
 
   const open = Boolean(focus && panelOpen)
   if (!focus) return null
-  const body = BODY_MAP[focus]
-  const idx = NAV_ORDER.indexOf(focus)
-  const prev = BODY_MAP[NAV_ORDER[(idx - 1 + NAV_ORDER.length) % NAV_ORDER.length]]
-  const next = BODY_MAP[NAV_ORDER[(idx + 1) % NAV_ORDER.length]]
+  const body = TARGET_MAP[focus]
+  if (!body) return null
+  const list = navList(body)
+  const idx = Math.max(0, list.indexOf(focus))
+  const prev = TARGET_MAP[list[(idx - 1 + list.length) % list.length]]
+  const next = TARGET_MAP[list[(idx + 1) % list.length]]
+  const single = list.length < 2
 
   const onPointerDown = (e: React.PointerEvent) => {
     if (desktop) return
@@ -167,7 +225,7 @@ export function InfoPanel() {
             “{body.nickname}” <span className="badge">{body.kind}</span>
           </p>
         </header>
-        <button className="iconbtn iconbtn--ghost panel__close" onClick={closePanel} aria-label="Tutup panel, tetap mengikuti planet">
+        <button className="iconbtn iconbtn--ghost panel__close" onClick={closePanel} aria-label="Tutup panel, kamera tetap mengikuti">
           <IconClose />
         </button>
       </div>
@@ -176,32 +234,35 @@ export function InfoPanel() {
         <button className="btn" onClick={overview}>
           <IconHome /> Seluruh tata surya
         </button>
-        <button className="btn btn--ghost" onClick={() => {
-          useApp.getState().setCompare(0, body.id)
-          openModal('bandingkan')
-        }}>
+        <button
+          className="btn btn--ghost"
+          onClick={() => {
+            useApp.getState().setCompare(0, body.id)
+            openModal('bandingkan')
+          }}
+        >
           <IconCompare /> Bandingkan
         </button>
       </div>
 
       <div className="panel__scroll" ref={scroller} key={`s-${body.id}`}>
         <PanelBody body={body} />
-        <nav className="panel__nav" aria-label="Navigasi planet">
-          <button className="navcard" onClick={() => focusOn(prev.id)}>
-            <IconPrev />
-            <span>
-              <small>Sebelumnya</small>
-              {prev.name}
-            </span>
-          </button>
-          <button className="navcard navcard--next" onClick={() => focusOn(next.id)}>
-            <span>
-              <small>Berikutnya</small>
-              {next.name}
-            </span>
-            <IconNext />
-          </button>
-        </nav>
+        {!single && (
+          <nav className="panel__nav" aria-label="Navigasi benda langit">
+            <button className="navcard" onClick={() => focusOn(prev.id)} aria-label={`Sebelumnya: ${prev.name}`}>
+              <IconPrev />
+              <span>
+                <small>Sebelumnya</small> <span>{prev.name}</span>
+              </span>
+            </button>
+            <button className="navcard navcard--next" onClick={() => focusOn(next.id)} aria-label={`Berikutnya: ${next.name}`}>
+              <span>
+                <small>Berikutnya</small> <span>{next.name}</span>
+              </span>
+              <IconNext />
+            </button>
+          </nav>
+        )}
       </div>
     </aside>
   )
@@ -214,11 +275,12 @@ export function ReopenPanel() {
   const tour = useApp((s) => s.tour.active)
   const overview = useApp((s) => s.overview)
   if (!focus || panelOpen || tour) return null
-  const body = BODY_MAP[focus]
+  const body = TARGET_MAP[focus]
+  if (!body) return null
   return (
     <div className="reopen">
       <button className="btn" onClick={() => useApp.setState({ panelOpen: true })}>
-        Info {body.name}
+        {`Info ${body.name}`}
       </button>
       <button className="btn btn--ghost" onClick={overview}>
         <IconHome /> Seluruh tata surya

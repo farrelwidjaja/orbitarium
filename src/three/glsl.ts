@@ -54,19 +54,84 @@ float fbm(vec3 p){
 }
 `
 
+
+/** Kawah: sel 3D acak, tiap sel mungkin berisi satu mangkuk dengan bibir yang menonjol. */
+export const CRATERS = /* glsl */ `
+vec3 hash33(vec3 p){
+  p=vec3(dot(p,vec3(127.1,311.7,74.7)),dot(p,vec3(269.5,183.3,246.1)),dot(p,vec3(113.5,271.9,124.6)));
+  return fract(sin(p)*43758.5453123);
+}
+float craterField(vec3 p, float freq, float density){
+  vec3 q=p*freq; vec3 i=floor(q); vec3 f=fract(q);
+  float h=0.0;
+  for(int x=-1;x<=1;x++) for(int y=-1;y<=1;y++) for(int z=-1;z<=1;z++){
+    vec3 g=vec3(float(x),float(y),float(z));
+    vec3 o=hash33(i+g);
+    if(o.y>density) continue;
+    vec3 c=g+0.15+o*0.7-f;
+    float rad=0.18+0.32*o.z;
+    float d=length(c)/rad;
+    if(d<1.8){
+      float bowl=d<1.0?(d*d-1.0)*0.9:0.0;
+      float e=(d-1.0)*3.2;
+      float rim=exp(-e*e)*0.4;
+      h+=bowl+rim;
+    }
+  }
+  return h;
+}
+`
+
+/** Kepadatan cincin Saturnus menurut jarak relatif t (0 = tepi dalam, 1 = tepi luar). */
+export const RING_DENSITY = /* glsl */ `
+float ringHash(float n){ return fract(sin(n)*43758.5453); }
+float ringNoise(float x){ float i=floor(x); float f=fract(x); return mix(ringHash(i),ringHash(i+1.0),f*f*(3.0-2.0*f)); }
+float saturnRingDensity(float t){
+  if(t<0.0||t>1.0) return 0.0;
+  float c=smoothstep(0.0,0.05,t)*0.28*(t<0.29?1.0:0.0);
+  float b=smoothstep(0.27,0.31,t)*(1.0-smoothstep(0.68,0.69,t));
+  float a=smoothstep(0.765,0.78,t)*(1.0-smoothstep(0.985,1.0,t));
+  float encke=1.0-(smoothstep(0.935,0.94,t)*(1.0-smoothstep(0.946,0.951,t)));
+  float d=c+b*0.95+a*0.62*encke;
+  d*=0.72+0.28*ringNoise(t*90.0)+0.12*(ringNoise(t*260.0)-0.5);
+  return clamp(d,0.0,1.0);
+}
+`
+
+/** Memutar titik pada sumbu Y; dipakai agar pita awan raksasa gas bergerak dengan laju berbeda per lintang. */
+export const FLOW = /* glsl */ `
+vec3 flowBands(vec3 p, float speed){
+  float a=uTime*speed*(0.6+0.4*sin(p.y*9.0)+0.25*sin(p.y*23.0));
+  float c=cos(a); float s=sin(a);
+  return vec3(c*p.x-s*p.z,p.y,s*p.x+c*p.z);
+}
+`
+
 /** Fungsi warna permukaan per jenis benda. p = titik pada bola satuan (y = kutub utara). */
 export const SURFACES: Record<string, string> = {
   mercury: /* glsl */ `
+float height(vec3 p){
+  float h=craterField(p,3.2,0.55)*0.9+craterField(p,7.5,0.6)*0.45;
+#if OCT>=4
+  h+=craterField(p,16.0,0.7)*0.2;
+#endif
+  return h+0.15*fbm(p*6.0);
+}
 vec3 surface(vec3 p, out float rough){
   rough=0.95;
   float n=fbm(p*2.6);
-  float c=1.0-abs(snoise(p*9.0));
-  float c2=1.0-abs(snoise(p*21.0+3.0));
-  vec3 col=mix(vec3(0.33,0.30,0.27),vec3(0.62,0.57,0.51),0.5+0.5*n);
-  col*=0.82+0.12*pow(c,6.0)+0.08*pow(c2,8.0);
+  vec3 col=mix(vec3(0.30,0.28,0.26),vec3(0.60,0.56,0.51),0.5+0.5*n);
+  col*=0.86+0.18*clamp(hgt,-0.6,0.5);
   return col;
 }`,
   moon: /* glsl */ `
+float height(vec3 p){
+  float h=craterField(p,3.0,0.5)*0.8+craterField(p,8.0,0.6)*0.35;
+#if OCT>=4
+  h+=craterField(p,18.0,0.65)*0.18;
+#endif
+  return h;
+}
 vec3 surface(vec3 p, out float rough){
   rough=0.97;
   float maria=smoothstep(0.05,0.3,fbm(p*1.4+4.0));
@@ -115,6 +180,9 @@ float cloudAlpha(vec3 p){
   return smoothstep(0.02,0.42,c)*0.85;
 }`,
   mars: /* glsl */ `
+float height(vec3 p){
+  return craterField(p,4.0,0.35)*0.5+craterField(p,10.0,0.45)*0.2+0.4*fbm(p*2.5);
+}
 vec3 surface(vec3 p, out float rough){
   rough=0.96;
   float n=fbm(p*2.2);
@@ -129,6 +197,7 @@ vec3 surface(vec3 p, out float rough){
 }`,
   jupiter: /* glsl */ `
 vec3 surface(vec3 p, out float rough){
+  p=flowBands(p,0.05);
   rough=0.85;
   float w=fbm(p*vec3(2.5,7.0,2.5))*0.07;
   float lat=p.y+w;
@@ -151,6 +220,7 @@ vec3 surface(vec3 p, out float rough){
 }`,
   saturn: /* glsl */ `
 vec3 surface(vec3 p, out float rough){
+  p=flowBands(p,0.035);
   rough=0.85;
   float lat=p.y+fbm(p*vec3(2.0,6.0,2.0))*0.03;
   float b=sin(lat*20.0)*0.5+sin(lat*47.0)*0.25+sin(lat*7.0)*0.35;
@@ -160,6 +230,7 @@ vec3 surface(vec3 p, out float rough){
 }`,
   uranus: /* glsl */ `
 vec3 surface(vec3 p, out float rough){
+  p=flowBands(p,0.02);
   rough=0.8;
   float b=sin(p.y*16.0+fbm(p*3.0)*0.6)*0.5+0.5;
   vec3 col=mix(vec3(0.60,0.84,0.87),vec3(0.67,0.89,0.91),b*0.5);
@@ -168,6 +239,7 @@ vec3 surface(vec3 p, out float rough){
 }`,
   neptune: /* glsl */ `
 vec3 surface(vec3 p, out float rough){
+  p=flowBands(p,0.03);
   rough=0.8;
   float lat=p.y+fbm(p*vec3(2.0,5.0,2.0))*0.05;
   float b=sin(lat*14.0)*0.5+sin(lat*33.0)*0.25;
@@ -216,12 +288,14 @@ vec3 surface(vec3 p, out float rough){
   return col;
 }`,
   ganymede: /* glsl */ `
+float height(vec3 p){ return craterField(p,4.0,0.45)*0.5+0.3*fbm(p*vec3(3.0,9.0,3.0)); }
 vec3 surface(vec3 p, out float rough){
   rough=0.92;
   float d=smoothstep(-0.1,0.2,fbm(p*2.2));
   return mix(vec3(0.66,0.61,0.55),vec3(0.38,0.33,0.28),d);
 }`,
   callisto: /* glsl */ `
+float height(vec3 p){ return craterField(p,5.0,0.7)*0.7+craterField(p,12.0,0.7)*0.3; }
 vec3 surface(vec3 p, out float rough){
   rough=0.95;
   float s=pow(max(snoise(p*18.0),0.0),5.0);
@@ -232,5 +306,49 @@ vec3 surface(vec3 p, out float rough){
   rough=0.9;
   float b=sin(p.y*6.0+fbm(p*2.0))*0.5+0.5;
   return mix(vec3(0.78,0.52,0.20),vec3(0.88,0.64,0.30),b*0.6);
+}`,
+  rocky: /* glsl */ `
+float height(vec3 p){ return craterField(p,3.5,0.6)*0.7+craterField(p,9.0,0.6)*0.3+0.2*fbm(p*4.0); }
+vec3 surface(vec3 p, out float rough){
+  rough=0.97;
+  float n=fbm(p*3.5);
+  return diffuse*(0.78+0.3*n)*(0.9+0.15*clamp(hgt,-0.6,0.4));
+}`,
+  icy: /* glsl */ `
+float height(vec3 p){ return craterField(p,3.2,0.55)*0.6+craterField(p,8.5,0.55)*0.25; }
+vec3 surface(vec3 p, out float rough){
+  rough=0.75;
+  float n=fbm(p*4.0);
+  float streak=pow(1.0-abs(snoise(p*6.0+2.0)),10.0);
+  return diffuse*(0.86+0.18*n)+vec3(0.08)*streak;
+}`,
+  iapetus: /* glsl */ `
+float height(vec3 p){ return craterField(p,3.5,0.55)*0.6; }
+vec3 surface(vec3 p, out float rough){
+  rough=0.9;
+  float lon=atan(p.z,p.x);
+  float dark=smoothstep(0.25,-0.25,cos(lon)+0.25*fbm(p*3.0))*(1.0-smoothstep(0.55,0.85,abs(p.y)));
+  vec3 bright=vec3(0.86,0.84,0.80);
+  vec3 coal=vec3(0.16,0.12,0.09);
+  float ry=p.y*28.0;
+  float ridge=exp(-ry*ry);
+  return mix(bright,coal,dark)*(1.0+0.15*ridge);
+}`,
+  triton: /* glsl */ `
+float height(vec3 p){ return 0.25*fbm(p*7.0)+craterField(p,5.0,0.25)*0.25; }
+vec3 surface(vec3 p, out float rough){
+  rough=0.8;
+  float n=fbm(p*5.0);
+  vec3 col=mix(vec3(0.78,0.70,0.66),vec3(0.92,0.86,0.82),0.5+0.5*n);
+  float cap=smoothstep(-0.1,-0.5,p.y+0.1*snoise(p*6.0));
+  col=mix(col,vec3(0.90,0.76,0.70),cap*0.6);
+  float spots=smoothstep(0.55,0.75,snoise(p*14.0))*cap;
+  return mix(col,vec3(0.35,0.30,0.30),spots*0.7);
+}`,
+  comet: /* glsl */ `
+float height(vec3 p){ return 0.6*fbm(p*3.0)+craterField(p,4.0,0.4)*0.3; }
+vec3 surface(vec3 p, out float rough){
+  rough=1.0;
+  return vec3(0.10,0.09,0.085)*(0.8+0.4*fbm(p*5.0));
 }`,
 }

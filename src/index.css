@@ -167,7 +167,10 @@ kbd {
   padding: 3px 9px;
   border-radius: 999px;
   border: 1px solid transparent;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(0, 0, 0, 0.85);
+  background: rgba(5, 7, 12, 0.32);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -195,12 +198,19 @@ kbd {
   color: var(--amber);
 }
 
-.label--moon {
-  pointer-events: none;
+.label--satelit,
+.label--asteroid {
   font-size: 11px;
   font-weight: 500;
-  color: rgba(168, 162, 158, 0.9);
-  padding: 1px 6px;
+  color: rgba(200, 196, 190, 0.9);
+  padding: 2px 7px;
+}
+
+.label--komet {
+  font-size: 11px;
+  font-weight: 500;
+  color: rgba(170, 205, 255, 0.92);
+  padding: 2px 7px;
 }
 
 /* ------------------------------------------------------------------ */
@@ -736,6 +746,12 @@ kbd {
   border-radius: 20px;
   padding: 14px 16px 12px;
   animation: rise 0.6s var(--ease);
+}
+
+/* Kartu tur dibuat lebih pekat supaya label planet di belakangnya tidak tembus. */
+.ui .tourbar {
+  background: rgba(10, 9, 14, 0.9);
+  z-index: 6;
 }
 
 @keyframes rise {
@@ -1759,10 +1775,6 @@ kbd {
 
   .factcard__text {
     font-size: 13px;
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
   }
 
   .factpill {
@@ -1995,4 +2007,369 @@ kbd {
     transition-delay: 0s !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ------------------------------------------------------------------ */
+/* Panel: satelit, tautan induk, analogi                               */
+.chiplink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin-bottom: 12px;
+  padding: 0 12px 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chiplink svg {
+  width: 16px;
+  height: 16px;
+  color: var(--amber);
+}
+
+.chiplink:hover {
+  border-color: var(--line);
+  background: rgba(255, 107, 26, 0.08);
+}
+
+.panel__p--muted {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.moonchips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moonchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  transition:
+    border-color 0.2s ease,
+    background 0.2s ease;
+}
+
+.moonchip:hover,
+.moonchip:focus-visible {
+  border-color: var(--line);
+  background: rgba(255, 107, 26, 0.08);
+}
+
+.facts--analogy li::before {
+  background: var(--amber);
+}
+
+/* ------------------------------------------------------------------ */
+/* Kontrol waktu: arah, tanggal, popover                                */
+.seg.is-paused .seg__btn.is-on {
+  background: transparent;
+  color: var(--amber);
+  box-shadow: inset 0 0 0 1.5px var(--orange);
+}
+
+.timebar {
+  position: fixed;
+}
+
+.timebar__dir {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  transition:
+    color 0.2s ease,
+    background 0.2s ease;
+}
+
+.timebar__dir svg {
+  width: 16px;
+  height: 16px;
+}
+
+.timebar__dir:hover {
+  color: var(--text);
+  background: rgba(255, 107, 26, 0.12);
+}
+
+.timebar__dir.is-on {
+  color: #120a05;
+  background: var(--amber);
+}
+
+button.timebar__date {
+  text-align: left;
+  border-radius: 12px;
+  padding: 4px 8px;
+}
+
+button.timebar__date:hover {
+  background: rgba(255, 107, 26, 0.1);
+}
+
+.timebar__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.timebar__label svg {
+  width: 12px;
+  height: 12px;
+}
+
+.timepop {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  width: 320px;
+  max-width: calc(100vw - 16px);
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--glass-strong);
+  border: 1px solid var(--line-soft);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+  display: grid;
+  gap: 10px;
+  z-index: 8;
+}
+
+.timepop__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+}
+
+.timepop__field {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.timepop__field input {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: rgba(247, 243, 236, 0.06);
+  color: var(--text);
+  font-size: 15px;
+  color-scheme: dark;
+}
+
+.timepop__elapsed {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber);
+}
+
+.timepop__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.timepop__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.chipbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-soft);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chipbtn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.chipbtn:hover {
+  border-color: var(--line);
+}
+
+.chipbtn.is-on {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #120a05;
+}
+
+@media (max-width: 899.98px) {
+  .timebar__dir {
+    display: none;
+  }
+
+  button.timebar__date {
+    pointer-events: auto;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(5, 7, 12, 0.55);
+  }
+
+  .timepop {
+    left: 0;
+    right: 0;
+    width: auto;
+    max-width: none;
+  }
+}
+
+.bodylist__title--sub {
+  margin-top: 12px;
+}
+
+@media (max-width: 899.98px) {
+  .bodylist {
+    display: flex;
+    gap: 6px;
+  }
+
+  .bodylist ul {
+    flex: none;
+    padding-right: 0;
+  }
+
+  .bodylist ul:last-of-type {
+    padding-right: 24px;
+  }
+
+  .bodylist__title--sub {
+    margin: 0;
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Hujan meteor dan pemberitahuan kualitas                             */
+.meteors {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.meteorinfo {
+  position: fixed;
+  right: 16px;
+  top: calc(80px + var(--safe-t));
+  width: 300px;
+  max-width: calc(100vw - 16px);
+  padding: 12px 12px 12px 16px;
+  border-radius: var(--radius);
+  background: var(--glass-strong);
+  border: 1px solid var(--line-soft);
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  font-size: 13px;
+  line-height: 1.55;
+  z-index: 6;
+}
+
+.meteorinfo ul {
+  margin: 8px 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+
+.meteorinfo p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.qtoast {
+  position: fixed;
+  left: 50%;
+  top: calc(72px + var(--safe-t));
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--glass-strong);
+  border: 1px solid var(--line-soft);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  z-index: 7;
+  pointer-events: none;
+  animation: qtoast 3.2s ease forwards;
+}
+
+@keyframes qtoast {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -6px);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (max-width: 899.98px) {
+  .meteorinfo {
+    left: 8px;
+    right: 8px;
+    width: auto;
+    top: auto;
+    bottom: calc(124px + var(--safe-b));
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Pencarian, volume, mode skala perbandingan                          */
+.search__suggest {
+  margin: 8px 2px 0;
+  font-size: 14px;
+}
+
+.range {
+  width: 100%;
+  accent-color: var(--orange);
+  min-height: 32px;
+}
+
+.sizecmp__mode {
+  margin: 0 auto 8px;
+  display: flex;
+  width: max-content;
+}
+
+.sizecmp__lead {
+  font-weight: 700;
+  color: var(--text);
 }

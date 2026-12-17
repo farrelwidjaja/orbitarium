@@ -1,6 +1,6 @@
 # Orbitarium
 
-Simulasi tata surya 3D interaktif dalam bahasa Indonesia. Matahari, delapan planet, Pluto (planet katai), sabuk asteroid, dan bulan-bulan utama, lengkap dengan Tur Sinematik, panel penjelasan, dan perbandingan planet.
+Simulasi tata surya 3D interaktif dalam bahasa Indonesia. Matahari, delapan planet, Pluto (planet katai), 19 satelit yang bisa diklik, komet Halley, Encke, dan 67P dengan ekor debu dan ekor ion, asteroid Ceres, Vesta, dan Bennu, sabuk asteroid, hujan meteor, dan suara latar prosedural. Lengkap dengan Tur Sinematik, panel penjelasan, pencarian yang memaafkan salah ketik, dan perbandingan ukuran.
 
 ## Menjalankan di komputer sendiri
 
@@ -28,8 +28,11 @@ Setiap push ke cabang utama akan memicu deploy baru.
 ```
 src/
   data/       data semua benda langit (satu sumber data, bertipe)
-    types.ts  bentuk data
-    bodies.ts isi data: deskripsi, statistik, sejarah, fakta, misi
+    types.ts   bentuk data
+    bodies.ts  Matahari, planet, Pluto: deskripsi, statistik, sejarah, fakta, misi
+    moons.ts   19 satelit: ukuran, jarak, periode, penemu, komposisi
+    small.ts   komet dan asteroid dengan elemen orbit Kepler
+    targets.ts gabungan semua benda untuk panel, pencarian, dan label
   state/
     sim.ts    jam simulasi, posisi orbit, skala sinematik/realistis
     store.ts  status aplikasi (zustand): fokus, tur, waktu, pengaturan
@@ -37,9 +40,12 @@ src/
     Scene.tsx        kanvas, cahaya, efek bloom, kualitas adaptif
     CameraRig.tsx    kamera: terbang melengkung, mengikuti planet
     Planet.tsx, Sun.tsx, Rings.tsx, Environment.tsx
-    glsl.ts          shader permukaan prosedural (tanpa file tekstur)
-  ui/         antarmuka: bilah atas, daftar planet, waktu, tur, panel, jendela
-public/       favicon, gambar Open Graph, halaman 404
+    Minor.tsx        satelit, komet (ekor debu dan ion), asteroid
+    LabelDriver.tsx  label yang tertutup benda di depannya dan tidak saling tumpang
+    glsl.ts          shader permukaan prosedural, kawah, pita awan, kepadatan cincin
+  lib/audio.ts  suara latar Web Audio (tanpa file musik, tidak berbunyi sendiri)
+  ui/         antarmuka: bilah atas, daftar benda, waktu, tur, panel, jendela, hujan meteor
+public/       favicon, gambar Open Graph, halaman 404, tekstur Bumi (lihat ASSETS.md)
 ```
 
 ## Mengubah data planet
@@ -55,6 +61,7 @@ TypeScript akan memberi tahu kalau ada kolom yang terlewat.
 
 ## Catatan
 
-- Permukaan planet digambar dengan shader prosedural (noise), jadi tidak ada tekstur berhak cipta.
-- Posisi planet memakai orbit lingkaran dari bujur rata-rata J2000 dan periode orbit asli. Ini perkiraan untuk visualisasi, bukan efemeris presisi.
+- Bumi memakai citra NASA Blue Marble dan Earth at Night (domain publik). Benda lain digambar dengan shader prosedural. Rincian sumber dan lisensi ada di `ASSETS.md`.
+- Posisi planet memakai orbit lingkaran dari bujur rata-rata J2000 dan periode orbit asli. Komet dan asteroid memakai orbit elips Kepler. Ini perkiraan untuk visualisasi, bukan efemeris presisi.
+- Kualitas otomatis turun saat FPS rendah dan naik lagi saat lancar. Ultra hanya bisa dipilih manual.
 - Jumlah bulan planet raksasa terus bertambah seiring penemuan baru; angka di data mencantumkan tahun sumbernya.

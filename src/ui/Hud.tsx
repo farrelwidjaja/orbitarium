@@ -1,19 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { BODIES, BODY_MAP, FACT_POOL, TOUR_ORDER } from '../data/bodies'
+import { SMALL_BODIES } from '../data/small'
+import { isBody, moonsOf, TARGET_MAP } from '../data/targets'
 import { formatDate } from '../lib/format'
 import { SIM, simDate } from '../state/sim'
 import { SPEEDS, useApp } from '../state/store'
 import {
   IconClose,
+  IconCalendar,
   IconCompare,
   IconHelp,
+  IconMute,
   IconNext,
   IconPause,
   IconPlay,
   IconPrev,
   IconRefresh,
+  IconReverse,
   IconSearch,
   IconSettings,
+  IconSound,
   IconSpark,
   IconStop,
   IconTour,
@@ -26,6 +32,8 @@ export function TopBar() {
   const tourActive = useApp((s) => s.tour.active)
   const stopTour = useApp((s) => s.stopTour)
   const overview = useApp((s) => s.overview)
+  const soundOn = useApp((s) => s.soundOn)
+  const toggle = useApp((s) => s.toggle)
   return (
     <header className="topbar">
       <button className="brand" onClick={overview} aria-label="Orbitarium, kembali ke seluruh tata surya">
@@ -33,7 +41,7 @@ export function TopBar() {
         <span className="brand__name">Orbitarium</span>
       </button>
       <nav className="topbar__actions" aria-label="Menu utama">
-        <button className="iconbtn" onClick={() => openModal('cari')} aria-label="Cari planet" title="Cari planet">
+        <button className="iconbtn" onClick={() => openModal('cari')} aria-label="Cari planet, satelit, atau komet" title="Cari (/)">
           <IconSearch />
           <span className="iconbtn__text">Cari</span>
         </button>
@@ -51,6 +59,15 @@ export function TopBar() {
           <IconCompare />
           <span className="iconbtn__text">Bandingkan</span>
         </button>
+        <button
+          className={`iconbtn iconbtn--round ${soundOn ? 'is-on' : ''}`}
+          onClick={() => toggle('soundOn')}
+          aria-pressed={soundOn}
+          aria-label={soundOn ? 'Matikan suara latar' : 'Nyalakan suara latar'}
+          title={soundOn ? 'Matikan suara (S)' : 'Nyalakan suara (S)'}
+        >
+          {soundOn ? <IconSound /> : <IconMute />}
+        </button>
         <button className="iconbtn" onClick={() => openModal('pengaturan')} aria-label="Pengaturan tampilan" title="Pengaturan">
           <IconSettings />
           <span className="iconbtn__text">Tampilan</span>
@@ -64,30 +81,55 @@ export function TopBar() {
 }
 
 /* ------------------------------------------------------------------ */
-export function BodyList() {
+function ListItem({ id, name, color, tag }: { id: string; name: string; color: string; tag?: string }) {
   const focus = useApp((s) => s.focus)
   const focusOn = useApp((s) => s.focusOn)
   const setHover = useApp((s) => s.setHover)
   return (
-    <nav className="bodylist" aria-label="Daftar planet">
+    <li>
+      <button
+        className={`bodylist__item ${focus === id ? 'is-active' : ''}`}
+        aria-current={focus === id ? 'true' : undefined}
+        onClick={() => focusOn(id)}
+        onPointerEnter={() => setHover(id)}
+        onPointerLeave={() => setHover(null)}
+        onFocus={() => setHover(id)}
+        onBlur={() => setHover(null)}
+      >
+        <span className="dot" style={{ background: color }} aria-hidden="true" />
+        <span className="bodylist__name">{name}</span>
+        {tag && <span className="bodylist__tag">{tag}</span>}
+      </button>
+    </li>
+  )
+}
+
+export function BodyList() {
+  const focus = useApp((s) => s.focus)
+  const parent = focus ? TARGET_MAP[focus]?.parent : undefined
+  const moonParent = parent ?? (focus && isBody(focus) && moonsOf(focus).length > 0 ? focus : null)
+  return (
+    <nav className="bodylist" aria-label="Daftar benda langit">
       <p className="bodylist__title">Tata surya</p>
       <ul>
         {BODIES.map((b) => (
-          <li key={b.id}>
-            <button
-              className={`bodylist__item ${focus === b.id ? 'is-active' : ''}`}
-              aria-current={focus === b.id ? 'true' : undefined}
-              onClick={() => focusOn(b.id)}
-              onPointerEnter={() => setHover(b.id)}
-              onPointerLeave={() => setHover(null)}
-              onFocus={() => setHover(b.id)}
-              onBlur={() => setHover(null)}
-            >
-              <span className="dot" style={{ background: b.color }} aria-hidden="true" />
-              <span className="bodylist__name">{b.name}</span>
-              {b.bodyClass === 'katai' && <span className="bodylist__tag">katai</span>}
-            </button>
-          </li>
+          <ListItem key={b.id} id={b.id} name={b.name} color={b.color} tag={b.bodyClass === 'katai' ? 'katai' : undefined} />
+        ))}
+      </ul>
+      {moonParent && (
+        <>
+          <p className="bodylist__title bodylist__title--sub">{`Satelit ${BODY_MAP[moonParent].name}`}</p>
+          <ul>
+            {moonsOf(moonParent).map((m) => (
+              <ListItem key={m.id} id={m.id} name={m.name} color={m.color} />
+            ))}
+          </ul>
+        </>
+      )}
+      <p className="bodylist__title bodylist__title--sub">Komet dan asteroid</p>
+      <ul>
+        {SMALL_BODIES.map((b) => (
+          <ListItem key={b.id} id={b.id} name={b.name} color={b.color} tag={b.type === 'komet' ? 'komet' : undefined} />
         ))}
       </ul>
     </nav>
@@ -104,12 +146,107 @@ function SimDateText({ short }: { short?: boolean }) {
   return <>{text}</>
 }
 
+function toInputDate(d: Date) {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function ElapsedText() {
+  const [days, setDays] = useState(() => Math.round(SIM.days))
+  useEffect(() => {
+    const id = setInterval(() => setDays(Math.round(SIM.days)), 250)
+    return () => clearInterval(id)
+  }, [])
+  if (days === 0) return <>Hari ini</>
+  const abs = Math.abs(days).toLocaleString('id-ID')
+  return <>{days > 0 ? `${abs} hari setelah hari ini` : `${abs} hari sebelum hari ini`}</>
+}
+
+function TimePopover({ onClose }: { onClose: () => void }) {
+  const timeDir = useApp((s) => s.timeDir)
+  const setTimeDir = useApp((s) => s.setTimeDir)
+  const timeScale = useApp((s) => s.timeScale)
+  const setDate = useApp((s) => s.setDate)
+  const resetDate = useApp((s) => s.resetDate)
+  const [value, setValue] = useState(() => toInputDate(simDate()))
+  const sp = SPEEDS.find((x) => x.value === timeScale)
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation()
+        onClose()
+      }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+
+  return (
+    <div className="timepop" role="dialog" aria-label="Atur waktu simulasi">
+      <div className="timepop__head">
+        <strong>Atur waktu simulasi</strong>
+        <button className="iconbtn iconbtn--ghost iconbtn--sm" onClick={onClose} aria-label="Tutup pengaturan waktu">
+          <IconClose />
+        </button>
+      </div>
+      <label className="timepop__field">
+        <span>Pilih tanggal</span>
+        <input
+          type="date"
+          value={value}
+          min="1900-01-01"
+          max="2100-12-31"
+          onChange={(e) => {
+            setValue(e.target.value)
+            const [y, m, d] = e.target.value.split('-').map(Number)
+            if (y && m && d) setDate(new Date(y, m - 1, d, 12))
+          }}
+        />
+      </label>
+      <p className="timepop__elapsed">
+        <ElapsedText />
+      </p>
+      <div className="timepop__row" role="radiogroup" aria-label="Arah waktu">
+        <button role="radio" aria-checked={timeDir === 1} className={`chipbtn ${timeDir === 1 ? 'is-on' : ''}`} onClick={() => setTimeDir(1)}>
+          <IconPlay /> Maju
+        </button>
+        <button role="radio" aria-checked={timeDir === -1} className={`chipbtn ${timeDir === -1 ? 'is-on' : ''}`} onClick={() => setTimeDir(-1)}>
+          <IconReverse /> Mundur
+        </button>
+        <button
+          className="chipbtn"
+          onClick={() => {
+            resetDate()
+            setValue(toInputDate(simDate()))
+          }}
+        >
+          Hari Ini
+        </button>
+      </div>
+      {sp && (
+        <p className="timepop__note">
+          Kecepatan {sp.name.toLowerCase()}: {sp.explain}.
+        </p>
+      )}
+      <p className="timepop__note">
+        Posisi simulasi edukatif: orbit planet disederhanakan, jadi letaknya mendekati posisi sebenarnya, bukan perhitungan astronomi yang presisi.
+      </p>
+    </div>
+  )
+}
+
 export function TimeControls() {
   const paused = useApp((s) => s.paused)
   const timeScale = useApp((s) => s.timeScale)
+  const timeDir = useApp((s) => s.timeDir)
   const togglePause = useApp((s) => s.togglePause)
   const setTimeScale = useApp((s) => s.setTimeScale)
+  const setTimeDir = useApp((s) => s.setTimeDir)
   const resetDate = useApp((s) => s.resetDate)
+  const [pop, setPop] = useState(false)
   return (
     <div className="timebar" role="group" aria-label="Kontrol waktu">
       <button
@@ -120,9 +257,18 @@ export function TimeControls() {
       >
         {paused ? <IconPlay /> : <IconPause />}
       </button>
-      <div className="seg" role="radiogroup" aria-label="Kecepatan waktu">
+      <button
+        className={`timebar__dir ${timeDir === -1 ? 'is-on' : ''}`}
+        onClick={() => setTimeDir(timeDir === 1 ? -1 : 1)}
+        aria-pressed={timeDir === -1}
+        aria-label={timeDir === -1 ? 'Waktu berjalan mundur. Ubah ke maju' : 'Putar waktu mundur'}
+        title={timeDir === -1 ? 'Waktu mundur (klik untuk maju)' : 'Putar waktu mundur'}
+      >
+        <IconReverse />
+      </button>
+      <div className={`seg ${paused ? 'is-paused' : ''}`} role="radiogroup" aria-label="Kecepatan waktu">
         {SPEEDS.map((sp) => {
-          const on = !paused && timeScale === sp.value
+          const on = timeScale === sp.value
           return (
             <button
               key={sp.value}
@@ -130,23 +276,27 @@ export function TimeControls() {
               aria-checked={on}
               className={`seg__btn ${on ? 'is-on' : ''}`}
               onClick={() => setTimeScale(sp.value)}
-              title={`${sp.name}: 1 detik = ${(sp.value * 2).toLocaleString('id-ID')} hari`}
-              aria-label={`${sp.name}, ${sp.label}`}
+              title={`${sp.name}: ${sp.explain}`}
+              aria-label={`${sp.name}, ${sp.explain}`}
             >
               {sp.label}
             </button>
           )
         })}
       </div>
-      <div className="timebar__date" aria-live="off">
-        <span className="timebar__label">{paused ? 'Dijeda' : 'Tanggal simulasi'}</span>
+      <button className="timebar__date" onClick={() => setPop((v) => !v)} aria-expanded={pop} aria-label="Atur tanggal dan arah waktu">
+        <span className="timebar__label">
+          {paused ? 'Dijeda' : timeDir === -1 ? 'Mundur' : 'Tanggal simulasi'}
+          <IconCalendar />
+        </span>
         <span className="timebar__value">
           <SimDateText />
         </span>
-      </div>
-      <button className="timebar__reset" onClick={resetDate} aria-label="Kembali ke tanggal hari ini" title="Kembali ke hari ini">
+      </button>
+      <button className="timebar__reset" onClick={resetDate} aria-label="Kembali ke tanggal hari ini" title="Hari Ini">
         <IconRefresh />
       </button>
+      {pop && <TimePopover onClose={() => setPop(false)} />}
     </div>
   )
 }
@@ -171,7 +321,7 @@ export function TourBar() {
     <section className="tourbar" aria-label="Tur Sinematik" aria-live="polite">
       <div className="tourbar__head">
         <span className="tourbar__count">
-          Tur {tour.index + 1} / {TOUR_ORDER.length}
+          {`Tur ${tour.index + 1} / ${TOUR_ORDER.length}`}
         </span>
         <span className="tourbar__state">{tour.paused ? 'Dijeda' : tour.phase === 'terbang' ? 'Menuju…' : 'Singgah'}</span>
       </div>
@@ -214,11 +364,30 @@ function dayIndex() {
   return Math.floor((now.getTime() - start.getTime()) / 86400000)
 }
 
+const FACT_KEY = 'orbitarium:kartu-fakta'
+
 export function FactCard() {
   const focusOn = useApp((s) => s.focusOn)
   const today = useMemo(() => dayIndex() % FACT_POOL.length, [])
   const [index, setIndex] = useState(today)
-  const [open, setOpen] = useState(true)
+  // Kartu yang sudah ditutup tetap tertutup saat halaman dimuat ulang atau logo diklik.
+  // Tombol "Fakta" kecil tetap ada untuk membukanya lagi.
+  const [open, setOpenState] = useState(() => {
+    try {
+      return localStorage.getItem(FACT_KEY) !== 'tutup'
+    } catch {
+      return true
+    }
+  })
+  const setOpen = (v: boolean) => {
+    setOpenState(v)
+    try {
+      if (v) localStorage.removeItem(FACT_KEY)
+      else localStorage.setItem(FACT_KEY, 'tutup')
+    } catch {
+      /* penyimpanan tidak tersedia, cukup diingat selama sesi ini */
+    }
+  }
   const fact = FACT_POOL[index]
   const next = () => {
     let n = index
@@ -227,7 +396,7 @@ export function FactCard() {
   }
   if (!open)
     return (
-      <button className="factpill" onClick={() => setOpen(true)} aria-label="Tampilkan fakta acak">
+      <button className="factpill" onClick={() => setOpen(true)} aria-label="Tampilkan kartu fakta">
         <IconSpark />
         <span>Fakta</span>
       </button>
@@ -251,7 +420,7 @@ export function FactCard() {
         </button>
         {fact.bodyId && (
           <button className="linkbtn" onClick={() => focusOn(fact.bodyId!)}>
-            Lihat {BODY_MAP[fact.bodyId].name}
+            {`Lihat ${BODY_MAP[fact.bodyId].name}`}
           </button>
         )}
       </div>

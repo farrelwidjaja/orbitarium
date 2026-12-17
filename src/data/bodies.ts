@@ -57,6 +57,8 @@ export const BODIES: Body[] = [
       { year: '2020', name: 'Solar Orbiter', text: 'Misi ESA dan NASA yang pada 2025 memotret kutub Matahari untuk pertama kalinya.' },
     ],
     tourFact: 'Cahaya Matahari butuh sekitar 8 menit 20 detik untuk sampai ke Bumi.',
+    why: ["Matahari adalah sumber hampir semua energi di Bumi: cahaya, panas, cuaca, dan makanan lewat tumbuhan.", "Badai Matahari bisa mengganggu satelit, GPS, dan jaringan listrik, jadi para ilmuwan memantaunya setiap hari."],
+    analogies: ["Kalau Matahari sebesar bola basket, Bumi kira-kira sebesar kepala jarum pentul yang berjarak sekitar 26 meter.", "Sekitar 1,3 juta Bumi bisa muat di dalam Matahari."],
     compare: {
       diameter: '±1.391.400 km',
       distance: 'Pusat tata surya',
@@ -116,6 +118,8 @@ export const BODIES: Body[] = [
       { year: '2018', name: 'BepiColombo', text: 'Misi gabungan ESA dan JAXA yang diluncurkan 2018 dan masuk orbit Merkurius pada 21 November 2026. Penelitian utamanya dijadwalkan mulai April 2027.' },
     ],
     tourFact: 'Merkurius perlahan menyusut karena intinya mendingin.',
+    why: ["Merkurius membantu ilmuwan memahami bagaimana planet terbentuk dan bertahan sangat dekat dengan bintangnya."],
+    analogies: ["Diameternya sekitar 1,4 kali diameter Bulan kita.", "Satu tahun di Merkurius (88 hari) lebih singkat daripada satu siang-malam di sana, yang lamanya sekitar 176 hari Bumi."],
     compare: {
       diameter: '4.879 km',
       distance: '57,9 juta km (0,39 SA)',
@@ -177,6 +181,8 @@ export const BODIES: Body[] = [
       { year: '1990', name: 'Magellan', text: 'Memetakan sekitar 98% permukaan Venus dengan radar hingga 1994.' },
     ],
     tourFact: 'Satu hari di Venus lebih lama daripada satu tahunnya.',
+    why: ["Venus menunjukkan apa yang bisa terjadi bila efek rumah kaca tidak terkendali."],
+    analogies: ["Tekanan udara di permukaan Venus sekitar 90 kali tekanan di Bumi, setara menyelam hampir 1 km di bawah laut.", "Di Venus, Matahari terbit di barat karena planet ini berputar terbalik."],
     compare: {
       diameter: '12.104 km',
       distance: '108,2 juta km (0,72 SA)',
@@ -206,7 +212,6 @@ export const BODIES: Body[] = [
     cine: { radius: 1, orbit: 27 },
     atmosphere: { color: '#6FB4FF', strength: 1.1 },
     clouds: true,
-    moons: [{ id: 'bulan', name: 'Bulan', surface: 'moon', size: 0.27, orbit: 3.2, periodDays: 27.32, phase: 0.6 }],
     description: [
       'Bumi adalah rumah kita, planet batuan dengan lautan air cair, atmosfer kaya nitrogen dan oksigen, serta medan magnet yang melindungi dari angin Matahari.',
       'Jaraknya dari Matahari pas sehingga air bisa tetap cair di permukaan. Sekitar 71% permukaannya tertutup lautan, karena itu ia tampak biru dari luar angkasa.',
@@ -221,6 +226,9 @@ export const BODIES: Body[] = [
       { label: 'Bulan', value: '1', note: 'Bulan' },
       { label: 'Gravitasi', value: '9,8 m/s²' },
       { label: 'Kemiringan poros', value: '23,4°', note: 'penyebab musim' },
+      { label: 'Massa', value: '5,97 × 10²⁴ kg' },
+      { label: 'Atmosfer', value: '78% nitrogen, 21% oksigen', note: 'sisanya argon, uap air, CO₂' },
+      { label: 'Permukaan', value: '±71% lautan' },
     ],
     history: [
       'Sekitar 240 SM, Eratosthenes memperkirakan keliling Bumi dengan mengukur bayangan Matahari di dua kota Mesir, dan hasilnya cukup dekat dengan kenyataan.',
@@ -240,6 +248,8 @@ export const BODIES: Body[] = [
       { year: '2000', name: 'Stasiun Antariksa Internasional', text: 'Dihuni tanpa putus sejak November 2000.' },
     ],
     tourFact: 'Bumi adalah satu-satunya planet yang diketahui memiliki kehidupan.',
+    why: ["Bumi bisa dihuni karena beberapa hal sekaligus: air cair di permukaan, atmosfer yang menahan panas dan menyaring radiasi, medan magnet yang membelokkan angin Matahari, dan jarak yang pas dari Matahari.", "Mempelajari Bumi sebagai planet membantu kita memahami perubahan iklim dan merawat satu-satunya rumah kita."],
+    analogies: ["Kalau Bumi sebesar apel, lapisan atmosfernya kira-kira setipis kulit apel.", "Cahaya Matahari butuh sekitar 8 menit 20 detik untuk sampai ke Bumi."],
     compare: {
       diameter: '12.756 km',
       distance: '149,6 juta km (1 SA)',
@@ -301,6 +311,8 @@ export const BODIES: Body[] = [
       { year: '2021', name: 'Perseverance', text: 'Mendarat di Kawah Jezero untuk mengumpulkan sampel batuan. Helikopter Ingenuity yang dibawanya menjadi pesawat pertama yang terbang bertenaga di planet lain.' },
     ],
     tourFact: 'Olympus Mons di Mars adalah gunung berapi terbesar yang diketahui.',
+    why: ["Mars dulu punya air yang mengalir. Mempelajarinya membantu menjawab apakah pernah ada kehidupan di luar Bumi.", "Mars juga menjadi tujuan utama penjelajahan manusia berikutnya."],
+    analogies: ["Gravitasi Mars sekitar 38% gravitasi Bumi. Benda yang beratnya 50 kg di Bumi hanya terasa sekitar 19 kg di Mars.", "Olympus Mons, gunung api terbesar di tata surya, tingginya hampir 2,5 kali Gunung Everest."],
     compare: {
       diameter: '6.792 km',
       distance: '227,9 juta km (1,52 SA)',
@@ -329,12 +341,6 @@ export const BODIES: Body[] = [
     inclinationDeg: 1.3,
     cine: { radius: 3, orbit: 64 },
     atmosphere: { color: '#FFE3BF', strength: 0.5 },
-    moons: [
-      { id: 'io', name: 'Io', surface: 'io', size: 0.085, orbit: 1.9, periodDays: 1.769, phase: 0.1 },
-      { id: 'europa', name: 'Europa', surface: 'europa', size: 0.075, orbit: 2.4, periodDays: 3.551, phase: 1.9 },
-      { id: 'ganymede', name: 'Ganymede', surface: 'ganymede', size: 0.12, orbit: 3.05, periodDays: 7.155, phase: 3.6 },
-      { id: 'callisto', name: 'Callisto', surface: 'callisto', size: 0.11, orbit: 3.8, periodDays: 16.689, phase: 5.1 },
-    ],
     description: [
       'Jupiter adalah planet terbesar di tata surya, raksasa gas yang sebagian besar terdiri dari hidrogen dan helium dan tidak punya permukaan padat.',
       'Garis-garis krem dan cokelat yang terlihat adalah pita awan yang ditarik angin kencang. Di antaranya ada Bintik Merah Besar, badai raksasa yang lebih lebar dari Bumi.',
@@ -368,6 +374,8 @@ export const BODIES: Body[] = [
       { year: '2016', name: 'Juno', text: 'Mulai mengorbit Jupiter pada Juli 2016 untuk meneliti bagian dalam serta kutub planet itu.' },
     ],
     tourFact: 'Bintik Merah Besar adalah badai raksasa yang lebih lebar dari Bumi.',
+    why: ["Gravitasi Jupiter yang besar ikut membentuk sabuk asteroid dan mengatur lintasan banyak komet."],
+    analogies: ["Lebih dari 1.000 Bumi bisa muat di dalam Jupiter.", "Bintik Merah Besar, badai di Jupiter, lebih lebar daripada Bumi."],
     compare: {
       diameter: '142.984 km',
       distance: '778,5 juta km (5,2 SA)',
@@ -397,7 +405,6 @@ export const BODIES: Body[] = [
     cine: { radius: 2.6, orbit: 86 },
     atmosphere: { color: '#FFE6B0', strength: 0.45 },
     rings: { inner: 1.24, outer: 2.27, color: '#E8D4A6', opacity: 0.9, style: 'saturn' },
-    moons: [{ id: 'titan', name: 'Titan', surface: 'titan', size: 0.13, orbit: 3.6, periodDays: 15.945, phase: 2.4 }],
     description: [
       'Saturnus adalah raksasa gas kedua terbesar, terkenal dengan sistem cincinnya yang lebar dan berkilau.',
       'Cincin itu tersusun dari miliaran bongkahan es dan batu, dari sebesar butir debu sampai sebesar rumah. Walau lebar sekali, tebal cincin utamanya umumnya hanya sekitar 10 meter.',
@@ -430,6 +437,8 @@ export const BODIES: Body[] = [
       { year: '2004', name: 'Cassini-Huygens', text: 'Mengorbit 2004–2017. Pendarat Huygens mendarat di Titan pada 2005, lalu Cassini mengakhiri misi dengan terjun ke Saturnus pada 2017.' },
     ],
     tourFact: 'Saturnus sangat ringan, secara teori ia bisa mengapung di air.',
+    why: ["Cincin dan satelitnya, seperti Titan dan Enceladus, menjadikan Saturnus laboratorium alam untuk mempelajari pembentukan planet dan kemungkinan kehidupan."],
+    analogies: ["Kalau cincin utama Saturnus dikecilkan selebar lapangan sepak bola, tebalnya jauh lebih tipis daripada selembar kertas.", "Sekitar 760 Bumi bisa muat di dalam Saturnus."],
     compare: {
       diameter: '120.536 km',
       distance: '1,43 miliar km (9,5 SA)',
@@ -489,6 +498,8 @@ export const BODIES: Body[] = [
       { year: '1986', name: 'Voyager 2', text: 'Satu-satunya wahana yang pernah mengunjungi Uranus. Pada Januari 1986 ia menemukan 10 bulan baru dan 2 cincin baru.' },
     ],
     tourFact: 'Uranus berputar miring hampir rebah, sekitar 98 derajat.',
+    why: ["Sumbu Uranus yang hampir rebah membantu ilmuwan memahami tabrakan raksasa di masa awal tata surya."],
+    analogies: ["Karena sumbunya miring hampir 98°, satu kutubnya terus disinari Matahari selama sekitar 42 tahun, lalu gelap selama 42 tahun berikutnya."],
     compare: {
       diameter: '51.118 km',
       distance: '2,87 miliar km (19,2 SA)',
@@ -517,6 +528,7 @@ export const BODIES: Body[] = [
     inclinationDeg: 1.77,
     cine: { radius: 1.65, orbit: 124 },
     atmosphere: { color: '#7EA8FF', strength: 0.8 },
+    rings: { inner: 1.69, outer: 2.55, color: '#8E9AAE', opacity: 0.22, style: 'uranus' },
     description: [
       'Neptunus adalah planet terjauh dari Matahari, raksasa es berwarna biru tua yang gelap dan dingin.',
       'Atmosfernya terdiri dari hidrogen, helium, dan metana. Di bawahnya ada lapisan tebal air, amonia, dan metana yang sangat panas dan bertekanan tinggi.',
@@ -547,6 +559,8 @@ export const BODIES: Body[] = [
       { year: '1989', name: 'Voyager 2', text: 'Satu-satunya wahana yang pernah mengunjungi Neptunus, pada Agustus 1989. Ia menemukan cincin dan beberapa bulan baru.' },
     ],
     tourFact: 'Angin Neptunus termasuk yang tercepat di tata surya.',
+    why: ["Neptunus ditemukan lewat hitungan matematika sebelum terlihat di teleskop, bukti kuat bahwa hukum gravitasi bekerja."],
+    analogies: ["Angin Neptunus bisa melaju lebih dari 2.000 km per jam, lebih cepat daripada pesawat jet.", "Sejak ditemukan pada 1846, Neptunus baru sekali menyelesaikan satu putaran orbit, yaitu pada 2011."],
     compare: {
       diameter: '49.528 km',
       distance: '4,5 miliar km (30,1 SA)',
@@ -604,6 +618,8 @@ export const BODIES: Body[] = [
       { year: '2015', name: 'New Horizons', text: 'Diluncurkan 2006 dan melintas dekat Pluto pada 14 Juli 2015, memperlihatkan dataran es berbentuk hati untuk pertama kalinya.' },
     ],
     tourFact: 'Pluto punya dataran es berbentuk hati bernama Tombaugh Regio.',
+    why: ["Pluto mewakili Sabuk Kuiper, wilayah benda es di tepi tata surya yang menyimpan petunjuk tentang awal pembentukannya."],
+    analogies: ["Diameter Pluto hanya sekitar dua pertiga diameter Bulan kita.", "Cahaya Matahari butuh sekitar 5,5 jam untuk sampai ke Pluto."],
     compare: {
       diameter: '2.377 km',
       distance: '5,9 miliar km (39,5 SA)',

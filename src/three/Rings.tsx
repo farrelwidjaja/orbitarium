@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import * as THREE from 'three'
 import type { Body } from '../data/types'
+import { RING_DENSITY } from './glsl'
 
 /**
  * Cincin dengan pita-pita prosedural, celah Cassini, dan bayangan planet.
@@ -19,9 +20,10 @@ export function Rings({ body }: { body: Body }) {
           uStyle: { value: ring.style === 'saturn' ? 0 : 1 },
         },
         vertexShader: /* glsl */ `
-          varying vec2 vL; varying vec3 vW; varying vec3 vCenter; varying float vR;
+          varying vec2 vL; varying vec3 vW; varying vec3 vCenter; varying float vR; varying vec3 vNw;
           void main(){
             vL = position.xy;
+            vNw = normalize(mat3(modelMatrix)*vec3(0.0,0.0,1.0));
             vec4 w = modelMatrix*vec4(position,1.0);
             vW = w.xyz;
             vCenter = (modelMatrix*vec4(0.0,0.0,0.0,1.0)).xyz;
@@ -30,12 +32,8 @@ export function Rings({ body }: { body: Body }) {
           }`,
         fragmentShader: /* glsl */ `
           uniform float uInner; uniform float uOuter; uniform vec3 uColor; uniform float uOpacity; uniform int uStyle;
-          varying vec2 vL; varying vec3 vW; varying vec3 vCenter; varying float vR;
-          float hash(float n){ return fract(sin(n)*43758.5453); }
-          float bandNoise(float x){
-            float i=floor(x); float f=fract(x);
-            return mix(hash(i),hash(i+1.0),f*f*(3.0-2.0*f));
-          }
+          varying vec2 vL; varying vec3 vW; varying vec3 vCenter; varying float vR; varying vec3 vNw;
+          ${RING_DENSITY}
           void main(){
             float r = length(vL);
             float t = (r-uInner)/(uOuter-uInner);
@@ -43,21 +41,21 @@ export function Rings({ body }: { body: Body }) {
             float d;
             if(uStyle==0){
               // C (redup), B (terang), celah Cassini, A (sedang), celah Encke.
-              float c = smoothstep(0.0,0.05,t)*0.28;
-              float b = smoothstep(0.27,0.31,t)*(1.0-smoothstep(0.68,0.69,t));
-              float a = smoothstep(0.765,0.78,t)*(1.0-smoothstep(0.985,1.0,t));
-              float encke = 1.0-(smoothstep(0.935,0.94,t)*(1.0-smoothstep(0.946,0.951,t)));
-              d = max(c*(t<0.29?1.0:0.0), 0.0) + b*0.95 + a*0.62*encke;
-              d *= 0.72 + 0.28*bandNoise(t*90.0) + 0.12*(bandNoise(t*260.0)-0.5);
+              d = saturnRingDensity(t);
             } else {
-              // Uranus: beberapa cincin sempit yang gelap.
+              // Uranus dan Neptunus: beberapa cincin sempit yang gelap dan samar.
               float k = fract(t*6.5);
               d = smoothstep(0.42,0.5,k)*(1.0-smoothstep(0.5,0.58,k));
               d += smoothstep(0.9,0.93,t)*(1.0-smoothstep(0.96,0.99,t))*1.4;
               d *= 0.7;
             }
-            // Bayangan planet: apakah garis ke Matahari (titik asal) terhalang planet?
+            // Dilihat dari sisi yang tidak disinari: cincin padat jadi gelap, cincin tipis berpendar.
             vec3 toSun = normalize(-vW);
+            vec3 toCam = normalize(cameraPosition - vW);
+            float lit = sign(dot(vNw,toSun))*sign(dot(vNw,toCam));
+            float back = lit < 0.0 ? 1.0 : 0.0;
+            float sunAngle = abs(dot(vNw,toSun));
+            // Bayangan planet: apakah garis ke Matahari (titik asal) terhalang planet?
             vec3 oc = vCenter - vW;
             float tc = dot(oc, toSun);
             float shadow = 1.0;
@@ -67,7 +65,8 @@ export function Rings({ body }: { body: Body }) {
               shadow = mix(0.12, 1.0, shadow);
             }
             float alpha = clamp(d*uOpacity, 0.0, 1.0);
-            vec3 col = uColor*(0.65+0.5*d)*shadow;
+            vec3 col = uColor*(0.65+0.5*d)*shadow*(0.55+0.45*smoothstep(0.0,0.35,sunAngle));
+            col *= mix(1.0, mix(0.9, 0.28, d), back);
             gl_FragColor = vec4(col, alpha);
             #include <colorspace_fragment>
           }`,

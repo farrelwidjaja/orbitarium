@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { BODIES, BODY_MAP } from '../data/bodies'
-import type { BodyId } from '../data/types'
+import { isBody, TARGET_MAP, TARGETS } from '../data/targets'
+import type { Target } from '../data/types'
 import { fullscreenSupported, normalize, toggleFullscreen } from '../lib/format'
-import { useApp, type Quality } from '../state/store'
+import { QUALITY_LABEL, useApp, type Quality } from '../state/store'
 import { IconClose, IconEyeOff, IconExpand, IconShrink } from './Icons'
 
 function Dialog({ title, onClose, children, className = '' }: { title: string; onClose: () => void; children: ReactNode; className?: string }) {
@@ -85,8 +86,6 @@ function Segmented<T extends string>({ label, value, options, onChange }: { labe
   )
 }
 
-const QUALITY_NAMES = { rendah: 'Rendah', sedang: 'Sedang', tinggi: 'Tinggi' } as const
-
 export function SettingsModal() {
   const s = useApp()
   const fsOk = useMemo(() => fullscreenSupported(), [])
@@ -96,7 +95,17 @@ export function SettingsModal() {
       <div className="stack">
         <Switch label="Label nama" kbd="L" checked={s.showLabels} onChange={() => s.toggle('showLabels')} />
         <Switch label="Garis orbit" kbd="O" checked={s.showOrbits} onChange={() => s.toggle('showOrbits')} />
-        <Switch label="Sabuk asteroid" checked={s.showBelt} onChange={() => s.toggle('showBelt')} />
+        <Switch label="Satelit" desc="Bulan-bulan planet, muncul saat kamera mendekat." checked={s.showMoons} onChange={() => s.toggle('showMoons')} />
+        <Switch label="Komet" desc="Halley, Encke, dan 67P beserta ekornya." checked={s.showComets} onChange={() => s.toggle('showComets')} />
+        <Switch label="Asteroid" desc="Sabuk asteroid, Ceres, Vesta, dan Bennu." checked={s.showBelt} onChange={() => s.toggle('showBelt')} />
+        <Switch label="Hujan meteor" kbd="M" desc="Efek ilustrasi bintang jatuh, dengan penjelasan singkat." checked={s.showMeteors} onChange={() => s.toggle('showMeteors')} />
+        <Switch label="Suara latar" kbd="S" desc="Dengung antariksa yang dibuat langsung oleh peramban. Mati sampai kamu menyalakannya." checked={s.soundOn} onChange={() => s.toggle('soundOn')} />
+        {s.soundOn && (
+          <label className="field">
+            <span className="field__label">{`Volume ${Math.round(s.volume * 100)}%`}</span>
+            <input className="range" type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => s.setVolume(Number(e.target.value))} aria-label="Volume suara latar" />
+          </label>
+        )}
         <Segmented
           label="Skala"
           value={s.scaleMode}
@@ -120,9 +129,16 @@ export function SettingsModal() {
             { value: 'rendah', label: 'Rendah' },
             { value: 'sedang', label: 'Sedang' },
             { value: 'tinggi', label: 'Tinggi' },
+            { value: 'ultra', label: 'Ultra' },
           ]}
         />
-        {s.quality === 'otomatis' && <p className="hint">Saat ini: {QUALITY_NAMES[s.autoQuality]}. Kualitas turun sendiri bila perangkat mulai berat.</p>}
+        <p className="hint">
+          {s.quality === 'otomatis'
+            ? `Saat ini: ${QUALITY_LABEL[s.autoQuality]}. Kualitas turun sendiri bila perangkat mulai berat, lalu naik lagi saat sudah lancar.`
+            : s.quality === 'ultra'
+              ? 'Ultra memakai tekstur 4K dan detail paling tinggi. Cocok untuk komputer dengan kartu grafis yang kuat.'
+              : 'Kualitas tetap seperti yang kamu pilih.'}
+        </p>
         <div className="row">
           {fsOk && (
             <button className="btn" onClick={toggleFullscreen}>
@@ -149,14 +165,17 @@ export function SettingsModal() {
 /* ------------------------------------------------------------------ */
 const SHORTCUTS: [string, string][] = [
   ['Spasi', 'Jeda atau lanjutkan waktu'],
-  ['← →', 'Pindah ke planet sebelumnya atau berikutnya'],
+  ['← →', 'Pindah ke benda sebelumnya atau berikutnya'],
   ['Esc', 'Kembali ke seluruh tata surya'],
   ['F', 'Layar penuh'],
   ['L', 'Label nama'],
   ['O', 'Garis orbit'],
   ['H', 'Sembunyikan atau tampilkan UI'],
   ['T', 'Mulai atau hentikan Tur Sinematik'],
-  ['/', 'Cari planet'],
+  ['/', 'Cari planet, satelit, atau komet'],
+  ['M', 'Hujan meteor'],
+  ['S', 'Suara latar'],
+  ['?', 'Buka bantuan ini'],
 ]
 
 export function HelpModal() {
@@ -172,19 +191,22 @@ export function HelpModal() {
     <Dialog title="Cara pakai" onClose={close} className="modal__box--help">
       <ul className="howto">
         <li>
-          <strong>Putar dan geser.</strong> Seret dengan mouse atau satu jari untuk memutar kamera. Klik kanan atau dua jari untuk menggeser.
+          <strong>Putar dan geser.</strong> Seret dengan mouse atau satu jari untuk memutar kamera. Untuk menggeser, seret dengan klik kanan, atau seret dengan dua jari di layar sentuh.
         </li>
         <li>
           <strong>Perbesar.</strong> Gulir mouse atau cubit layar.
         </li>
         <li>
-          <strong>Pilih planet.</strong> Klik planet, labelnya, atau namanya di daftar. Kamera akan terbang dan mengikutinya.
+          <strong>Pilih benda.</strong> Klik planet, satelit, komet, labelnya, atau namanya di daftar. Kamera akan terbang dan mengikutinya.
         </li>
         <li>
           <strong>Kembali.</strong> Klik ruang kosong, tekan Esc, atau tombol Seluruh tata surya.
         </li>
         <li>
-          <strong>Tur Sinematik.</strong> Kamera berkeliling dari Merkurius sampai Neptunus dengan satu fakta di tiap planet.
+          <strong>Tur Sinematik.</strong> Kamera berkeliling dari Merkurius sampai Neptunus dengan satu fakta di tiap planet. Bisa dijeda, dilewati, atau dihentikan.
+        </li>
+        <li>
+          <strong>Waktu.</strong> Pilih kecepatan, putar mundur, atau ketuk tanggal untuk melompat ke hari tertentu. Posisi di sini adalah simulasi edukatif, bukan perhitungan astronomi presisi.
         </li>
       </ul>
       <h3 className="panel__h">Pintasan keyboard</h3>
@@ -198,6 +220,10 @@ export function HelpModal() {
           </div>
         ))}
       </dl>
+      <h3 className="panel__h">Sumber data dan gambar</h3>
+      <p className="hint">
+        Data planet dan satelit dari NASA Planetary Fact Sheet dan NASA Science. Peta Bumi siang dan malam memakai citra NASA Blue Marble dan Earth at Night (domain publik). Permukaan planet lain digambar secara prosedural. Ukuran dan jarak memakai skala visual supaya semuanya terlihat.
+      </p>
       <button className="btn btn--primary btn--block" onClick={close} data-autofocus>
         Mulai menjelajah
       </button>
@@ -206,27 +232,83 @@ export function HelpModal() {
 }
 
 /* ------------------------------------------------------------------ */
+function levenshtein(a: string, b: string) {
+  if (a === b) return 0
+  const row = Array.from({ length: b.length + 1 }, (_, i) => i)
+  for (let i = 1; i <= a.length; i++) {
+    let prev = row[0]
+    row[0] = i
+    for (let j = 1; j <= b.length; j++) {
+      const tmp = row[j]
+      row[j] = Math.min(row[j] + 1, row[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1))
+      prev = tmp
+    }
+  }
+  return row[b.length]
+}
+
+const GROUP_LABEL: Record<Target['group'], string> = {
+  bintang: 'Bintang',
+  planet: 'Planet',
+  katai: 'Planet katai',
+  satelit: 'Satelit',
+  komet: 'Komet',
+  asteroid: 'Asteroid',
+}
+
+/** Kata yang dipakai untuk mencocokkan pencarian, sudah dinormalkan. */
+const SEARCH_INDEX = TARGETS.map((t) => ({
+  t,
+  name: normalize(t.name),
+  words: [t.name, t.nickname, t.kind, ...(t.keywords ?? [])].map(normalize),
+}))
+
+/**
+ * Pencarian yang memaafkan salah ketik. Cocok persis atau sebagian diutamakan.
+ * Kalau tidak ada, dipakai jarak Levenshtein ke nama, sehingga "jupitr" tetap
+ * menemukan Jupiter dan muncul saran "Maksudmu Jupiter?".
+ */
+function searchTargets(q: string): { results: Target[]; suggestion: Target | null } {
+  const n = normalize(q)
+  if (!n) return { results: TARGETS.filter((t) => t.group !== 'satelit'), suggestion: null }
+  const scored: { t: Target; score: number }[] = []
+  for (const e of SEARCH_INDEX) {
+    let score = 0
+    if (e.name === n) score = 100
+    else if (e.name.startsWith(n)) score = 80
+    else if (e.name.includes(n)) score = 60
+    else if (e.words.some((w) => w.includes(n))) score = 40
+    if (score) scored.push({ t: e.t, score })
+  }
+  if (scored.length) {
+    scored.sort((a, b) => b.score - a.score)
+    return { results: scored.map((x) => x.t), suggestion: null }
+  }
+  const limit = n.length <= 3 ? 1 : n.length <= 6 ? 2 : 3
+  const fuzzy: { t: Target; d: number }[] = []
+  for (const e of SEARCH_INDEX) {
+    const d = Math.min(levenshtein(n, e.name), levenshtein(n, e.name.slice(0, n.length)) + 0.5)
+    if (d <= limit) fuzzy.push({ t: e.t, d })
+  }
+  fuzzy.sort((a, b) => a.d - b.d)
+  return { results: fuzzy.map((x) => x.t), suggestion: fuzzy[0]?.t ?? null }
+}
+
 export function SearchModal() {
   const focusOn = useApp((s) => s.focusOn)
   const [q, setQ] = useState('')
   const [active, setActive] = useState(0)
-  const results = useMemo(() => {
-    const n = normalize(q)
-    if (!n) return BODIES
-    return BODIES.filter((b) =>
-      [b.name, b.nickname, b.kind, ...(b.moons?.map((m) => m.name) ?? [])].some((t) => normalize(t).includes(n)),
-    )
-  }, [q])
-  const pick = (id: BodyId) => focusOn(id)
+  const { results, suggestion } = useMemo(() => searchTargets(q), [q])
+  const pick = (id: string) => focusOn(id)
   return (
-    <Dialog title="Cari planet" onClose={() => useApp.getState().openModal(null)} className="modal__box--search">
+    <Dialog title="Cari" onClose={() => useApp.getState().openModal(null)} className="modal__box--search">
       <input
         className="search__input"
         type="search"
-        placeholder="Ketik nama planet, julukan, atau bulan"
+        placeholder="Planet, satelit, komet, atau julukan"
         value={q}
         data-autofocus
-        aria-label="Cari planet"
+        aria-label="Cari planet, satelit, atau komet"
         aria-controls="search-results"
         aria-activedescendant={results[active] ? `res-${results[active].id}` : undefined}
         onChange={(e) => {
@@ -247,20 +329,26 @@ export function SearchModal() {
           }
         }}
       />
+      {suggestion && (
+        <p className="search__suggest" role="status">
+          <button type="button" className="linkbtn" onClick={() => pick(suggestion.id)}>
+            {`Maksudmu ${suggestion.name}?`}
+          </button>
+        </p>
+      )}
       <ul className="search__results" id="search-results" role="listbox" aria-label="Hasil pencarian">
         {results.map((b, i) => (
           <li key={b.id} id={`res-${b.id}`} role="option" aria-selected={i === active}>
             <button className={`search__item ${i === active ? 'is-active' : ''}`} onClick={() => pick(b.id)} onPointerEnter={() => setActive(i)} tabIndex={-1}>
               <span className="dot" style={{ background: b.color }} aria-hidden="true" />
               <span className="search__name">{b.name}</span>
-              <span className="search__meta">
-                {b.nickname} · {b.kind}
-              </span>
+              <span className="search__meta">{`${GROUP_LABEL[b.group]} · ${b.nickname}`}</span>
             </button>
           </li>
         ))}
-        {results.length === 0 && <li className="search__empty">Tidak ada yang cocok. Coba ketik “Mars” atau “cincin”.</li>}
+        {results.length === 0 && <li className="search__empty">Tidak ada yang cocok. Coba ketik “Mars”, “Titan”, atau “Halley”.</li>}
       </ul>
+      {!q && <p className="hint">Satelit bisa dicari dengan namanya, misalnya Europa, Titan, atau Triton.</p>}
     </Dialog>
   )
 }
@@ -276,19 +364,45 @@ const ROWS: [keyof (typeof BODIES)[number]['compare'], string][] = [
   ['gravity', 'Gravitasi'],
 ]
 
-function SizeCompare({ a, b }: { a: BodyId; b: BodyId }) {
-  const A = BODY_MAP[a]
-  const B = BODY_MAP[b]
+const fmtNum = (n: number, d = 0) => n.toLocaleString('id-ID', { maximumFractionDigits: d })
+
+function bigNumber(n: number) {
+  if (n >= 1e6) return `${fmtNum(n / 1e6, n >= 1e7 ? 0 : 1)} juta`
+  if (n >= 1e4) return fmtNum(Math.round(n / 100) * 100)
+  return fmtNum(n, n < 10 ? 1 : 0)
+}
+
+function lengthText(cm: number) {
+  if (cm < 100) return `${fmtNum(cm, cm < 10 ? 1 : 0)} cm`
+  if (cm < 100000) return `${fmtNum(cm / 100, cm < 1000 ? 1 : 0)} meter`
+  return `${fmtNum(cm / 100000, 1)} km`
+}
+
+function SizeCompare({ a, b }: { a: string; b: string }) {
+  const A = TARGET_MAP[a]
+  const B = TARGET_MAP[b]
+  const [visual, setVisual] = useState(false)
   const max = Math.max(A.radiusKm, B.radiusKm)
   const R = 78
-  const ra = Math.max((A.radiusKm / max) * R, 1.2)
-  const rb = Math.max((B.radiusKm / max) * R, 1.2)
-  const ratio = A.radiusKm >= B.radiusKm ? A.radiusKm / B.radiusKm : B.radiusKm / A.radiusKm
+  // Skala visual memakai akar pangkat tiga supaya benda kecil tetap terlihat. Skala nyata memakai rasio asli.
+  const scale = (r: number) => (visual ? Math.cbrt(r / max) : r / max) * R
+  const ra = Math.max(scale(A.radiusKm), 1.2)
+  const rb = Math.max(scale(B.radiusKm), 1.2)
   const bigger = A.radiusKm >= B.radiusKm ? A : B
   const smaller = bigger === A ? B : A
+  const ratio = bigger.radiusKm / smaller.radiusKm
+  const volume = ratio ** 3
   const tiny = Math.min(ra, rb) < 3
   return (
     <figure className="sizecmp">
+      <div className="seg sizecmp__mode" role="radiogroup" aria-label="Skala gambar">
+        <button role="radio" aria-checked={!visual} className={`seg__btn ${!visual ? 'is-on' : ''}`} onClick={() => setVisual(false)}>
+          Lebih nyata
+        </button>
+        <button role="radio" aria-checked={visual} className={`seg__btn ${visual ? 'is-on' : ''}`} onClick={() => setVisual(true)}>
+          Skala visual
+        </button>
+      </div>
       <svg viewBox="0 0 360 180" role="img" aria-label={`Perbandingan ukuran ${A.name} dan ${B.name}`}>
         <defs>
           {[A, B].map((x) => (
@@ -301,34 +415,61 @@ function SizeCompare({ a, b }: { a: BodyId; b: BodyId }) {
         <line x1="10" x2="350" y1={170} y2={170} stroke="rgba(247,243,236,.18)" />
         <circle cx={95} cy={170 - ra - 4} r={ra} fill={`url(#g-${A.id})`} />
         <circle cx={265} cy={170 - rb - 4} r={rb} fill={`url(#g-${B.id})`} />
-        {A.id === B.id && <text x="180" y="20" textAnchor="middle" fill="#A8A29E" fontSize="12">Pilih dua benda yang berbeda</text>}
+        {A.id === B.id && (
+          <text x="180" y="20" textAnchor="middle" fill="#A8A29E" fontSize="12">
+            Pilih dua benda yang berbeda
+          </text>
+        )}
       </svg>
       <figcaption>
-        {A.id === B.id
-          ? 'Ukurannya sama, karena bendanya sama.'
-          : `${bigger.name} sekitar ${ratio.toLocaleString('id-ID', { maximumFractionDigits: ratio < 10 ? 1 : 0 })} kali lebih lebar daripada ${smaller.name}.`}
-        {tiny && ' Benda yang lebih kecil hampir tak terlihat pada skala ini.'}
+        {A.id === B.id ? (
+          'Ukurannya sama, karena bendanya sama.'
+        ) : (
+          <>
+            <span className="sizecmp__lead">{`${bigger.name} sekitar ${fmtNum(ratio, ratio < 10 ? 1 : 0)} kali lebih lebar daripada ${smaller.name}.`}</span>
+            {` Volumenya sekitar ${bigNumber(volume)} kali, jadi kira-kira ${bigNumber(volume)} ${smaller.name} bisa muat di dalam ${bigger.name} kalau isinya dilebur. `}
+            {`Kalau ${smaller.name} sebesar kelereng (1,5 cm), ${bigger.name} kira-kira sebesar ${lengthText(1.5 * ratio)}.`}
+          </>
+        )}
+        {visual && ' Gambar memakai skala visual, jadi selisihnya tampak lebih kecil daripada aslinya.'}
+        {!visual && tiny && ' Benda yang lebih kecil hampir tak terlihat pada skala nyata. Coba Skala visual.'}
       </figcaption>
     </figure>
   )
+}
+
+const OPTION_GROUPS: { label: string; items: Target[] }[] = [
+  { label: 'Matahari dan planet', items: TARGETS.filter((t) => t.group === 'bintang' || t.group === 'planet' || t.group === 'katai') },
+  { label: 'Satelit', items: TARGETS.filter((t) => t.group === 'satelit') },
+  { label: 'Komet dan asteroid', items: TARGETS.filter((t) => t.group === 'komet' || t.group === 'asteroid') },
+]
+
+function diameterText(t: Target) {
+  return `${fmtNum(t.radiusKm * 2, t.radiusKm < 5 ? 1 : 0)} km`
 }
 
 export function CompareModal() {
   const compare = useApp((s) => s.compare)
   const setCompare = useApp((s) => s.setCompare)
   const [a, b] = compare
+  const A = TARGET_MAP[a]
+  const B = TARGET_MAP[b]
+  const both = isBody(a) && isBody(b)
   return (
-    <Dialog title="Bandingkan planet" onClose={() => useApp.getState().openModal(null)} className="modal__box--wide">
+    <Dialog title="Bandingkan ukuran" onClose={() => useApp.getState().openModal(null)} className="modal__box--wide">
       <div className="cmp__pickers">
         {([0, 1] as const).map((slot) => (
           <label key={slot} className="field">
             <span className="field__label">{slot === 0 ? 'Benda pertama' : 'Benda kedua'}</span>
-            <select value={compare[slot]} onChange={(e) => setCompare(slot, e.target.value as BodyId)} className="select">
-              {BODIES.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {x.name}
-                  {x.bodyClass === 'katai' ? ' (planet katai)' : ''}
-                </option>
+            <select value={compare[slot]} onChange={(e) => setCompare(slot, e.target.value)} className="select">
+              {OPTION_GROUPS.map((g) => (
+                <optgroup key={g.label} label={g.label}>
+                  {g.items.map((x) => (
+                    <option key={x.id} value={x.id}>
+                      {x.group === 'katai' ? `${x.name} (planet katai)` : x.group === 'satelit' && x.parent ? `${x.name} (${BODY_MAP[x.parent].name})` : x.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </label>
@@ -342,23 +483,31 @@ export function CompareModal() {
               <th scope="col">
                 <span className="sr-only">Data</span>
               </th>
-              <th scope="col">{BODY_MAP[a].name}</th>
-              <th scope="col">{BODY_MAP[b].name}</th>
+              <th scope="col">{A.name}</th>
+              <th scope="col">{B.name}</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row">Jenis</th>
-              <td>{BODY_MAP[a].kind}</td>
-              <td>{BODY_MAP[b].kind}</td>
+              <td>{A.kind}</td>
+              <td>{B.kind}</td>
             </tr>
-            {ROWS.map(([k, label]) => (
-              <tr key={k}>
-                <th scope="row">{label}</th>
-                <td>{BODY_MAP[a].compare[k]}</td>
-                <td>{BODY_MAP[b].compare[k]}</td>
+            {both ? (
+              ROWS.map(([k, label]) => (
+                <tr key={k}>
+                  <th scope="row">{label}</th>
+                  <td>{BODY_MAP[a as keyof typeof BODY_MAP].compare[k]}</td>
+                  <td>{BODY_MAP[b as keyof typeof BODY_MAP].compare[k]}</td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <th scope="row">Diameter</th>
+                <td>{diameterText(A)}</td>
+                <td>{diameterText(B)}</td>
               </tr>
-            ))}
+            )}
           </tbody>
         </table>
       </div>

@@ -1,4 +1,4 @@
-import { BODIES } from '../data/bodies'
+import { TARGETS } from '../data/targets'
 import { useApp } from '../state/store'
 import { LABEL_ELS } from '../three/LabelDriver'
 
@@ -8,37 +8,24 @@ export function Labels() {
   const setHover = useApp((s) => s.setHover)
   return (
     <div className="labels" aria-hidden="true">
-      {BODIES.map((b) => (
+      {TARGETS.map((t) => (
         <button
-          key={b.id}
+          key={t.id}
+          type="button"
           tabIndex={-1}
-          className={`label label--${b.bodyClass}`}
+          className={`label label--${t.group}`}
           ref={(el) => {
-            if (el) LABEL_ELS.set(b.id, el)
-            else LABEL_ELS.delete(b.id)
+            if (el) LABEL_ELS.set(t.id, el)
+            else LABEL_ELS.delete(t.id)
           }}
-          onClick={() => focusOn(b.id)}
-          onPointerEnter={() => setHover(b.id)}
+          onClick={() => focusOn(t.id)}
+          onPointerEnter={() => setHover(t.id)}
           onPointerLeave={() => setHover(null)}
         >
-          {b.name}
-          {b.bodyClass === 'katai' && <small> planet katai</small>}
+          {t.name}
+          {t.group === 'katai' && <small> planet katai</small>}
         </button>
       ))}
-      {BODIES.flatMap((b) =>
-        (b.moons ?? []).map((m) => (
-          <span
-            key={m.id}
-            className="label label--moon"
-            ref={(el) => {
-              if (el) LABEL_ELS.set(m.id, el)
-              else LABEL_ELS.delete(m.id)
-            }}
-          >
-            {m.name}
-          </span>
-        )),
-      )}
     </div>
   )
 }

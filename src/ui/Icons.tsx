@@ -122,3 +122,27 @@ export const IconChevronUp = (p: P) => (
     <path d="m6 14.5 6-6 6 6" />
   </svg>
 )
+export const IconReverse = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M11 6.5v11L3.5 12z" fill="currentColor" stroke="none" />
+    <path d="M20.5 6.5v11L13 12z" fill="currentColor" stroke="none" />
+  </svg>
+)
+export const IconCalendar = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="4" y="5.5" width="16" height="14.5" rx="2.5" />
+    <path d="M8 3.5v4M16 3.5v4M4 10h16" />
+  </svg>
+)
+export const IconSound = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+    <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />
+  </svg>
+)
+export const IconMute = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" />
+    <path d="m16 9.5 5 5M21 9.5l-5 5" />
+  </svg>
+)

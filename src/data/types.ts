@@ -27,6 +27,11 @@ export type SurfaceKind =
   | 'ganymede'
   | 'callisto'
   | 'titan'
+  | 'rocky'
+  | 'icy'
+  | 'iapetus'
+  | 'triton'
+  | 'comet'
 
 export type BodyClass = 'bintang' | 'batuan' | 'gas' | 'es' | 'katai'
 
@@ -108,6 +113,10 @@ export interface Body {
   missions: Mission[]
   /** Satu fakta singkat untuk Tur Sinematik. */
   tourFact: string
+  /** Kenapa benda ini penting dipelajari. */
+  why?: string[]
+  /** Perumpamaan sehari-hari. */
+  analogies?: string[]
   /** Data ringkas untuk tabel perbandingan. */
   compare: {
     diameter: string
@@ -118,4 +127,33 @@ export interface Body {
     moons: string
     gravity: string
   }
+}
+
+/** Kelompok benda untuk daftar, pencarian, dan panel. */
+export type TargetGroup = 'bintang' | 'planet' | 'katai' | 'satelit' | 'komet' | 'asteroid'
+
+/**
+ * Benda apa pun yang bisa dipilih: planet, satelit, komet, atau asteroid.
+ * Planet memakai data Body, yang lain dibentuk dari data masing-masing.
+ */
+export interface Target {
+  id: string
+  name: string
+  nickname: string
+  kind: string
+  order: string
+  color: string
+  group: TargetGroup
+  /** Planet induk untuk satelit. */
+  parent?: BodyId
+  radiusKm: number
+  description: string[]
+  stats: Stat[]
+  history: string[]
+  facts: string[]
+  missions: Mission[]
+  why?: string[]
+  analogies?: string[]
+  /** Kata tambahan untuk pencarian. */
+  keywords?: string[]
 }

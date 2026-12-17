@@ -1,7 +1,6 @@
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { useMemo, type RefObject } from 'react'
 import * as THREE from 'three'
-import type { BodyId } from '../data/types'
 import { useApp } from '../state/store'
 
 const _p = new THREE.Vector3()
@@ -12,7 +11,7 @@ const MIN_HIT_PX = 22
  * Penanganan hover dan klik untuk satu benda, plus ukuran bola klik tak terlihat
  * yang tidak pernah lebih kecil dari MIN_HIT_PX di layar.
  */
-export function useBodyPointer(id: BodyId, hitRef: RefObject<THREE.Object3D | null>) {
+export function useBodyPointer(id: string, hitRef: RefObject<THREE.Object3D | null>) {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera
   const size = useThree((s) => s.size)
 

@@ -4,8 +4,10 @@ import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three-stdlib'
 import { BODY_MAP } from '../data/bodies'
+import { isBody, TARGET_MAP } from '../data/targets'
 import type { BodyId } from '../data/types'
-import { SIM, systemExtent } from '../state/sim'
+import { SIM, overviewExtent, systemExtent } from '../state/sim'
+import { cometActivity } from './Minor'
 import { useApp } from '../state/store'
 import { layoutFor } from '../ui/layout'
 
@@ -20,20 +22,30 @@ const VIEW_FACTOR: Partial<Record<BodyId, number>> = {
   uranus: 5.2,
 }
 
-export function viewDistance(id: BodyId, radius: number, aspect: number) {
-  const base = (VIEW_FACTOR[id] ?? 4.4) * radius
+export function viewDistance(id: string, radius: number, aspect: number) {
+  let base = (isBody(id) ? (VIEW_FACTOR[id] ?? 4.4) : 5) * radius
+  const t = TARGET_MAP[id]
+  if (t?.group === 'komet') {
+    // Mundur cukup jauh agar ekor komet ikut terlihat.
+    const act = cometActivity(SIM.sunDistanceAU[id] ?? 5)
+    base = Math.max(radius * 6, 2.2 + act * 9 * (1 + SIM.mix * 3))
+  }
   // Layar potret (HP) punya bidang pandang horizontal sempit, jadi mundur sedikit.
   return base * Math.max(1, 0.95 / aspect)
 }
 
 /** Pose kamera untuk melihat seluruh tata surya. */
 export function overviewPose(mix: number, aspect: number, out: { pos: THREE.Vector3; target: THREE.Vector3 }, fov = 45) {
-  const E = systemExtent(mix)
+  // Ikhtisar memakai jarak orbit Pluto, supaya Pluto dan seluruh orbit luar ikut terlihat.
+  const E = overviewExtent(mix)
   const portrait = THREE.MathUtils.clamp((1.2 - aspect) / 0.7, 0, 1)
-  const elev = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(24, 48, portrait))
+  const elev = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(30, 52, portrait))
   const tanV = Math.tan(THREE.MathUtils.degToRad(fov / 2))
   const tanH = tanV * aspect
-  const D = THREE.MathUtils.clamp((E * 1.06) / tanH, E * 1.1, E * 2.3)
+  // Jarak dipilih supaya lingkaran orbit terluar muat secara horizontal dan vertikal.
+  const fitH = (E * 1.08) / tanH
+  const fitV = (E * 1.08 * Math.sin(elev) + E * 0.12) / tanV
+  const D = THREE.MathUtils.clamp(Math.max(fitH, fitV), E * 1.1, E * 2.6)
   out.target.set(0, 0, 0)
   out.pos.set(0, Math.sin(elev) * D, Math.cos(elev) * D)
   return out
@@ -46,7 +58,7 @@ function introStartPose(aspect: number) {
 }
 
 interface Flight {
-  to: BodyId | 'ikhtisar'
+  to: string
   fromPos: THREE.Vector3
   fromTarget: THREE.Vector3
   dir: THREE.Vector3
@@ -74,7 +86,7 @@ export function CameraRig() {
   }, [camera, gl])
 
   const flight = useRef<Flight | null>(null)
-  const following = useRef<BodyId | null>(null)
+  const following = useRef<string | null>(null)
   const lastPos = useRef(new THREE.Vector3())
   const lastRadius = useRef(1)
   const lastExtent = useRef(systemExtent(0))
@@ -86,6 +98,15 @@ export function CameraRig() {
 
   useEffect(() => () => controls.dispose(), [controls])
 
+  // Klik kanan dipakai untuk menggeser pandangan, jadi menu konteks browser dimatikan
+  // di area adegan, termasuk saat kamera sedang terbang.
+  useEffect(() => {
+    const el = gl.domElement
+    const stop = (e: Event) => e.preventDefault()
+    el.addEventListener('contextmenu', stop)
+    return () => el.removeEventListener('contextmenu', stop)
+  }, [gl])
+
   // Pose awal sebelum intro.
   useEffect(() => {
     camera.position.copy(introStartPose(size.width / size.height))
@@ -94,7 +115,7 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const startFlight = (to: BodyId | 'ikhtisar', opts?: { duration?: number }) => {
+  const startFlight = (to: string, opts?: { duration?: number }) => {
     flight.current?.tween.kill()
     const s = useApp.getState()
     const fromPos = camera.position.clone()
@@ -119,6 +140,11 @@ export function CameraRig() {
     const duration = opts?.duration ?? (s.reducedMotion ? 0.7 : base)
     following.current = null
     controls.enabled = false
+    // Buang sisa momentum geser/putar dari OrbitControls. Tanpa ini, setelah
+    // terbang ke ikhtisar kamera masih "meluncur" sedikit dan posenya tidak standar.
+    controls.enableDamping = false
+    controls.update()
+    controls.enableDamping = true
     const p = { t: 0 }
     const f: Flight = {
       to,
@@ -184,7 +210,10 @@ export function CameraRig() {
         const P = SIM.positions[f.to]
         const r = SIM.radii[f.to]
         tmp.endTarget.copy(P)
-        tmp.endPos.copy(P).addScaledVector(f.dir, viewDistance(f.to, r, aspect))
+        // Saat tur, kamera mundur sedikit agar planet besar (Jupiter, Saturnus) tidak
+        // terpotong di atas kartu tur, terutama di layar HP.
+        const tourZoom = s.tour.active ? (aspect < 1 ? 1.45 : 1.15) : 1
+        tmp.endPos.copy(P).addScaledVector(f.dir, viewDistance(f.to, r, aspect) * tourZoom)
       }
       // Lintasan melengkung (kurva Bezier kuadrat) yang naik di tengah jalan.
       const span = f.fromPos.distanceTo(tmp.endPos)
@@ -200,6 +229,9 @@ export function CameraRig() {
       if (f.done) {
         flight.current = null
         controls.enabled = true
+        controls.enableDamping = false
+        controls.update()
+        controls.enableDamping = true
         if (f.to !== 'ikhtisar') {
           following.current = f.to
           lastPos.current.copy(SIM.positions[f.to])
@@ -224,7 +256,8 @@ export function CameraRig() {
         }
         lastPos.current.copy(P)
         lastRadius.current = r
-        controls.minDistance = r * (BODY_MAP[id].rings ? 1.6 : 1.3)
+        const rings = isBody(id) ? BODY_MAP[id].rings : undefined
+        controls.minDistance = r * (rings ? Math.max(1.7, rings.outer * 0.9) : 1.45)
         controls.maxDistance = extent * 3
       }
       lastExtent.current = extent

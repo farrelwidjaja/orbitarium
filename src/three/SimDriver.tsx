@@ -1,6 +1,7 @@
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
-import { DAYS_PER_SECOND, SIM, updateAllPositions } from '../state/sim'
+import { MOONS } from '../data/moons'
+import { DAYS_PER_SECOND, SIM, spinTimeFactor, updateAllPositions, visualMoonRate } from '../state/sim'
 import { useApp } from '../state/store'
 
 /** Lama singgah di tiap planet saat Tur Sinematik (detik). */
@@ -19,7 +20,11 @@ export function SimDriver() {
     const dt = Math.min(rawDt, 0.1)
     const s = useApp.getState()
 
-    if (!s.paused) SIM.days += dt * DAYS_PER_SECOND * s.timeScale
+    if (!s.paused) SIM.days += dt * DAYS_PER_SECOND * s.timeScale * s.timeDir
+    // Rotasi, orbit satelit, dan pita awan memakai laju visual yang dipadatkan.
+    const f = s.paused ? 0 : spinTimeFactor(s.timeScale) * s.timeDir
+    for (const m of MOONS) SIM.moonAngles[m.id] += visualMoonRate(m.periodDays) * (m.retrograde ? -1 : 1) * f * dt
+    SIM.shaderTime.value += f * dt
 
     const targetMix = s.scaleMode === 'realistis' ? 1 : 0
     if (SIM.mix !== targetMix) {

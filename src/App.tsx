@@ -1,4 +1,5 @@
-import { Component, lazy, Suspense, useEffect, useMemo, type ReactNode } from 'react'
+import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { bindAudio } from './lib/audio'
 import { toggleFullscreen } from './lib/format'
 import { useApp, type ResolvedQuality } from './state/store'
 import { BodyList, FactCard, TimeControls, TopBar, TourBar } from './ui/Hud'
@@ -6,6 +7,7 @@ import { IconEye } from './ui/Icons'
 import { InfoPanel, ReopenPanel } from './ui/InfoPanel'
 import { Intro } from './ui/Intro'
 import { Labels } from './ui/Labels'
+import { MeteorShower } from './ui/Meteors'
 import { CompareModal, HelpModal, SearchModal, SettingsModal } from './ui/Modals'
 
 const Scene = lazy(() => import('./three/Scene').then((m) => ({ default: m.Scene })))
@@ -19,7 +21,7 @@ function webglSupported() {
   }
 }
 
-/** Tebakan awal kualitas dari perangkat. PerformanceMonitor akan menyesuaikan lagi. */
+/** Tebakan awal kualitas dari perangkat. Pengatur kualitas otomatis menyesuaikan lagi sambil berjalan. */
 function guessQuality(): ResolvedQuality {
   const nav = navigator as Navigator & { deviceMemory?: number }
   const cores = nav.hardwareConcurrency ?? 4
@@ -76,6 +78,7 @@ function isTypingTarget(el: Element | null) {
 }
 
 function useGlobalListeners() {
+  useEffect(() => bindAudio(), [])
   useEffect(() => {
     const s = useApp.getState()
     s.setAutoQuality(guessQuality())
@@ -157,6 +160,14 @@ function useGlobalListeners() {
         case '?':
           st.openModal('bantuan')
           break
+        case 'm':
+        case 'M':
+          st.toggle('showMeteors')
+          break
+        case 's':
+        case 'S':
+          st.toggle('soundOn')
+          break
       }
     }
     window.addEventListener('keydown', onKey)
@@ -193,6 +204,24 @@ function Modals() {
   return null
 }
 
+/** Pemberitahuan kecil saat kualitas otomatis berubah. */
+function QualityToast() {
+  const notice = useApp((s) => s.qualityNotice)
+  const [shown, setShown] = useState<typeof notice>(null)
+  useEffect(() => {
+    if (!notice) return
+    setShown(notice)
+    const id = setTimeout(() => setShown(null), 3300)
+    return () => clearTimeout(id)
+  }, [notice])
+  if (!shown) return null
+  return (
+    <div className="qtoast" role="status" key={shown.seq}>
+      {shown.text}
+    </div>
+  )
+}
+
 function Ui() {
   const introDone = useApp((s) => s.introDone)
   const uiHidden = useApp((s) => s.uiHidden)
@@ -211,6 +240,8 @@ function Ui() {
   return (
     <>
       <div className={cls} aria-hidden={uiHidden || !introDone} inert={uiHidden || !introDone}>
+        <MeteorShower />
+        <QualityToast />
         <TopBar />
         <BodyList />
         <TimeControls />
@@ -231,8 +262,10 @@ function Ui() {
 
 export default function App() {
   const supported = useMemo(webglSupported, [])
+  // SEMENTARA: mode uji tata letak tanpa 3D, untuk peramban uji yang tidak punya WebGL.
+  const tanpa3d = useMemo(() => new URLSearchParams(location.search).has('tanpa3d'), [])
   useGlobalListeners()
-  if (!supported)
+  if (!supported && !tanpa3d)
     return (
       <Fallback
         title="Peramban ini belum mendukung WebGL"
@@ -242,9 +275,11 @@ export default function App() {
   return (
     <ErrorBoundary>
       <h1 className="sr-only">Orbitarium, simulasi tata surya 3D interaktif</h1>
-      <Suspense fallback={null}>
-        <Scene />
-      </Suspense>
+      {!tanpa3d && (
+        <Suspense fallback={null}>
+          <Scene />
+        </Suspense>
+      )}
       <Labels />
       <Ui />
       <Intro />

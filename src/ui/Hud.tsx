@@ -129,7 +129,7 @@ export function BodyList() {
       <p className="bodylist__title bodylist__title--sub">Komet dan asteroid</p>
       <ul>
         {SMALL_BODIES.map((b) => (
-          <ListItem key={b.id} id={b.id} name={b.name} color={b.color} tag={b.type === 'komet' ? 'komet' : undefined} />
+          <ListItem key={b.id} id={b.id} name={b.name} color={b.color} />
         ))}
       </ul>
     </nav>

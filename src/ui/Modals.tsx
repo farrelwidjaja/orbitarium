@@ -360,7 +360,7 @@ const ROWS: [keyof (typeof BODIES)[number]['compare'], string][] = [
   ['day', 'Satu hari'],
   ['year', 'Satu tahun'],
   ['temperature', 'Suhu'],
-  ['moons', 'Bulan'],
+  ['moons', 'Satelit alami'],
   ['gravity', 'Gravitasi'],
 ]
 

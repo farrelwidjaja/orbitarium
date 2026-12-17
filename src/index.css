@@ -2346,7 +2346,7 @@ button.timebar__date:hover {
     right: 8px;
     width: auto;
     top: auto;
-    bottom: calc(124px + var(--safe-b));
+    bottom: calc(152px + var(--safe-b));
   }
 }
 

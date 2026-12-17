@@ -262,10 +262,8 @@ function Ui() {
 
 export default function App() {
   const supported = useMemo(webglSupported, [])
-  // SEMENTARA: mode uji tata letak tanpa 3D, untuk peramban uji yang tidak punya WebGL.
-  const tanpa3d = useMemo(() => new URLSearchParams(location.search).has('tanpa3d'), [])
   useGlobalListeners()
-  if (!supported && !tanpa3d)
+  if (!supported)
     return (
       <Fallback
         title="Peramban ini belum mendukung WebGL"
@@ -275,11 +273,9 @@ export default function App() {
   return (
     <ErrorBoundary>
       <h1 className="sr-only">Orbitarium, simulasi tata surya 3D interaktif</h1>
-      {!tanpa3d && (
-        <Suspense fallback={null}>
-          <Scene />
-        </Suspense>
-      )}
+      <Suspense fallback={null}>
+        <Scene />
+      </Suspense>
       <Labels />
       <Ui />
       <Intro />

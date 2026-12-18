@@ -72,6 +72,10 @@ const HOLD_FRAMES = 8
 const OCCL_FRAMES = 3
 const EDGE = 8
 
+/** Batas area bebas UI untuk panggilan layoutLabels yang sedang berjalan. */
+let IN = { t: EDGE, r: EDGE, b: EDGE, l: EDGE }
+let BLOCKS: Rect[] = []
+
 const _v = new THREE.Vector3()
 const _c = new THREE.Vector3()
 const _cam = new THREE.Vector3()
@@ -165,8 +169,8 @@ function candRect(it: Item, c: number, scale: number, W: number, H: number) {
   let y = cy - h / 2
   const free = { x, y }
   // Label utama yang tepat di tepi bingkai digeser masuk supaya tetap terbaca.
-  x = Math.max(EDGE, Math.min(W - EDGE - w, x))
-  y = Math.max(EDGE, Math.min(H - EDGE - h, y))
+  x = Math.max(IN.l, Math.min(W - IN.r - w, x))
+  y = Math.max(IN.t, Math.min(H - IN.b - h, y))
   const clamped = Math.abs(x - free.x) > 0.5 || Math.abs(y - free.y) > 0.5
   return { rect: { x, y, w, h }, far, clamped }
 }
@@ -185,8 +189,8 @@ function spotRect(i: number, scale: number, it: Item, W: number, H: number) {
   const [fx, fy] = SPOTS[i]
   const w = it.w * scale
   const h = it.h * scale
-  const x = EDGE + fx * (W - 2 * EDGE - w)
-  const y = EDGE + fy * (H - 2 * EDGE - h)
+  const x = IN.l + fx * (W - IN.l - IN.r - w)
+  const y = IN.t + fy * (H - IN.t - IN.b - h)
   return { rect: { x, y, w, h }, far: true, clamped: true }
 }
 
@@ -212,10 +216,17 @@ export interface LayoutInput {
   height: number
   /** Lebar dan tinggi label dalam piksel pada skala 1. */
   measure: (key: string) => { w: number; h: number }
+  /** Jarak dari tepi layar yang tertutup UI. */
+  insets?: { t: number; r: number; b: number; l: number; blocks?: Rect[] }
 }
 
 /** Hitung tata letak semua label untuk satu frame. */
-export function layoutLabels({ camera, width: W, height: H, measure }: LayoutInput): LabelOut[] {
+export function layoutLabels({ camera, width: W, height: H, measure, insets }: LayoutInput): LabelOut[] {
+  IN =
+    insets && W - insets.l - insets.r >= 140 && H - insets.t - insets.b >= 60
+      ? { t: Math.max(EDGE, insets.t), r: Math.max(EDGE, insets.r), b: Math.max(EDGE, insets.b), l: Math.max(EDGE, insets.l) }
+      : { t: EDGE, r: EDGE, b: EDGE, l: EDGE }
+  BLOCKS = insets?.blocks ?? []
   camera.updateMatrixWorld()
   camera.getWorldPosition(_cam)
   const s = useApp.getState()
@@ -326,6 +337,15 @@ export function layoutLabels({ camera, width: W, height: H, measure }: LayoutInp
         if (d.key !== 'matahari' && d.dist > it.dist) continue
         const hit = discHit(rect, d)
         if (hit > 0) c += 400 + hit * 60
+      }
+      // Label yang masuk ke bawah tombol atau panel akan tertutup UI.
+      const under =
+        Math.max(0, IN.t - rect.y) + Math.max(0, rect.y + rect.h - (H - IN.b)) +
+        Math.max(0, IN.l - rect.x) + Math.max(0, rect.x + rect.w - (W - IN.r))
+      if (under > 0) c += 300 + under * 20
+      for (const b of BLOCKS) {
+        const a = overlapArea(rect, b, 0)
+        if (a > 0) c += 300 + a
       }
       if (clamped) c += 0.5
       return c

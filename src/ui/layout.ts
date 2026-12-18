@@ -43,3 +43,31 @@ export function layoutFor(w: number, h: number, s: LayoutState) {
   if (s.tour.active) return { x: 0, y: 70 }
   return { x: 0, y: (MOBILE_BOTTOM - MOBILE_TOP) / 2 }
 }
+
+/**
+ * Jarak dari tiap tepi layar yang tertutup UI (piksel). Label yang terpaksa
+ * digeser ke tepi ditaruh di dalam batas ini supaya tidak tersembunyi di
+ * bawah tombol atau panel.
+ */
+export function uiInsets(w: number, h: number, s: LayoutState & { sheetExpanded: boolean }) {
+  type R = { x: number; y: number; w: number; h: number }
+  const blocks: R[] = []
+  if (s.uiHidden) return { t: 8, r: 8, b: 8, l: 8, blocks }
+  if (isDesktop(w)) {
+    return {
+      t: 64,
+      l: 232,
+      r: s.focus && s.panelOpen ? panelWidth(w) + 40 : 76,
+      b: s.tour.active ? 200 : 96,
+      blocks,
+    }
+  }
+  // HP: bilah atas di paling atas, deret tombol zoom (kanan) dan tombol Fakta
+  // atau Info (kiri) tepat di bawahnya, chip planet dan bilah waktu di bawah.
+  const landscape = h < 500 && w > h
+  let b = landscape ? 122 : 150
+  if (s.focus && s.panelOpen) b = (s.sheetExpanded ? h - 114 : sheetHeight(h)) + 8
+  else if (s.tour.active) b = landscape ? 170 : 210
+  blocks.push({ x: w - 210, y: 56, w: 210, h: 56 }, { x: 0, y: 56, w: 140, h: 56 })
+  return { t: 56, r: 8, b: Math.min(b, h * 0.7), l: 8, blocks }
+}

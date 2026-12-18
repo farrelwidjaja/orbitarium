@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber'
 import type * as THREE from 'three'
 import { useApp } from '../state/store'
 import { layoutLabels } from './labelLayout'
+import { uiInsets } from '../ui/layout'
 
 /** Elemen DOM label dan garis penunjuknya, didaftarkan oleh komponen Labels. */
 export const LABEL_ELS = new Map<string, HTMLElement>()
@@ -21,6 +22,26 @@ function measure(key: string) {
   return m
 }
 
+/** Bagian UI yang tidak boleh ditimpa label, diukur dari DOM sesekali. */
+const UI_SELECTOR =
+  '.ui .topbar__actions, .ui .brand, .ui .bodylist, .ui .timebar, .ui .camctl, .ui .factcard, .ui .factpill, .ui .reopen, .ui .tourbar, .ui .panel.is-open'
+let uiBlocks: { x: number; y: number; w: number; h: number }[] = []
+let uiBlocksAt = -999
+
+function readUiBlocks() {
+  if (frame - uiBlocksAt < 20) return uiBlocks
+  uiBlocksAt = frame
+  const out: typeof uiBlocks = []
+  document.querySelectorAll<HTMLElement>(UI_SELECTOR).forEach((el) => {
+    const cs = getComputedStyle(el)
+    if (cs.visibility === 'hidden' || cs.display === 'none' || Number(cs.opacity) < 0.05) return
+    const r = el.getBoundingClientRect()
+    if (r.width > 0 && r.height > 0) out.push({ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 })
+  })
+  uiBlocks = out
+  return out
+}
+
 /**
  * Memproyeksikan posisi benda ke layar dan menggeser label tiap frame tanpa
  * render ulang React. Aturan tata letaknya ada di labelLayout.ts.
@@ -32,7 +53,9 @@ export function LabelDriver() {
   useFrame(() => {
     frame++
     const s = useApp.getState()
-    const outs = layoutLabels({ camera, width: size.width, height: size.height, measure })
+    // Batas kasar dari ukuran layar, ditambah kotak UI yang benar-benar tampil.
+    const insets = { ...uiInsets(size.width, size.height, s), blocks: readUiBlocks() }
+    const outs = layoutLabels({ camera, width: size.width, height: size.height, measure, insets })
     for (const o of outs) {
       const el = LABEL_ELS.get(o.key)
       const lead = LEAD_ELS.get(o.key)

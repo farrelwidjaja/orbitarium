@@ -469,10 +469,14 @@ kbd {
 .ui.is-in .timebar {
   transition-delay: 1.25s;
 }
-.ui.is-in .factcard,
-.ui.is-in .factpill,
-.ui.is-in .camctl {
+/* Jeda 1,5 detik hanya untuk kemunculan awal. Saat panel atau tur dibuka,
+   kartu fakta langsung menghilang dan tombol kamera langsung bergeser. */
+.ui.is-in:not(.has-panel):not(.has-tour):not(.has-reopen) .factcard,
+.ui.is-in:not(.has-panel):not(.has-tour):not(.has-reopen) .factpill {
   transition-delay: 1.5s;
+}
+.ui.is-in .camctl {
+  transition-delay: 1.5s, 0s, 1.5s;
 }
 
 .ui.is-hidden .panel {

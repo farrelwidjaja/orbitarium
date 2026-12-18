@@ -2046,9 +2046,10 @@ kbd {
     padding-bottom: var(--safe-b);
   }
 
+  /* Lembar yang dibesarkan berhenti di bawah tombol zoom, supaya zoom tetap bisa dipakai. */
   .panel.is-expanded {
-    height: 86vh;
-    height: 86dvh;
+    height: min(86vh, calc(100vh - 114px - var(--safe-t)));
+    height: min(86dvh, calc(100dvh - 114px - var(--safe-t)));
   }
 
   .ui.is-hidden .panel {

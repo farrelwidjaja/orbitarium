@@ -106,7 +106,7 @@ function PanelBody({ body }: { body: Target }) {
         </Section>
       )}
 
-      <Section id="fakta" title="Fakta menarik">
+      <Section id="fakta" title="Tahukah kamu?">
         <ul className="facts">
           {body.facts.map((f) => (
             <li key={f}>{f}</li>

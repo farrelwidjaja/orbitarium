@@ -166,7 +166,8 @@ export function SettingsModal() {
 const SHORTCUTS: [string, string][] = [
   ['Spasi', 'Jeda atau lanjutkan waktu'],
   ['← →', 'Pindah ke benda sebelumnya atau berikutnya'],
-  ['Esc', 'Kembali ke seluruh tata surya'],
+  ['Esc atau 0', 'Kembali ke seluruh tata surya'],
+  ['+ −', 'Perbesar atau perkecil'],
   ['F', 'Layar penuh'],
   ['L', 'Label nama'],
   ['O', 'Garis orbit'],
@@ -194,13 +195,13 @@ export function HelpModal() {
           <strong>Putar dan geser.</strong> Seret dengan mouse atau satu jari untuk memutar kamera. Untuk menggeser, seret dengan klik kanan, atau seret dengan dua jari di layar sentuh.
         </li>
         <li>
-          <strong>Perbesar.</strong> Gulir mouse atau cubit layar.
+          <strong>Perbesar dan perkecil.</strong> Gulir mouse, cubit layar, atau pakai tombol + dan − di layar. Tahan tombolnya untuk zoom terus.
         </li>
         <li>
           <strong>Pilih benda.</strong> Klik planet, satelit, komet, labelnya, atau namanya di daftar. Kamera akan terbang dan mengikutinya.
         </li>
         <li>
-          <strong>Kembali.</strong> Klik ruang kosong, tekan Esc, atau tombol Seluruh tata surya.
+          <strong>Kembali.</strong> Tekan tombol Seluruh, logo Orbitarium, Esc, atau klik ruang kosong. Panel info ikut tertutup.
         </li>
         <li>
           <strong>Tur Sinematik.</strong> Kamera berkeliling dari Merkurius sampai Neptunus dengan satu fakta di tiap planet. Bisa dijeda, dilewati, atau dihentikan.
@@ -268,7 +269,7 @@ const SEARCH_INDEX = TARGETS.map((t) => ({
  * Kalau tidak ada, dipakai jarak Levenshtein ke nama, sehingga "jupitr" tetap
  * menemukan Jupiter dan muncul saran "Maksudmu Jupiter?".
  */
-function searchTargets(q: string): { results: Target[]; suggestion: Target | null } {
+export function searchTargets(q: string): { results: Target[]; suggestion: Target | null } {
   const n = normalize(q)
   if (!n) return { results: TARGETS.filter((t) => t.group !== 'satelit'), suggestion: null }
   const scored: { t: Target; score: number }[] = []

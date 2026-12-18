@@ -2,7 +2,8 @@ import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode
 import { bindAudio } from './lib/audio'
 import { toggleFullscreen } from './lib/format'
 import { useApp, type ResolvedQuality } from './state/store'
-import { BodyList, FactCard, TimeControls, TopBar, TourBar } from './ui/Hud'
+import { BodyList, CameraControls, FactCard, TimeControls, TopBar, TourBar } from './ui/Hud'
+import { zoomStep } from './state/camInput'
 import { IconEye } from './ui/Icons'
 import { InfoPanel, ReopenPanel } from './ui/InfoPanel'
 import { Intro } from './ui/Intro'
@@ -168,6 +169,17 @@ function useGlobalListeners() {
         case 'S':
           st.toggle('soundOn')
           break
+        case '+':
+        case '=':
+          zoomStep(1)
+          break
+        case '-':
+        case '_':
+          zoomStep(-1)
+          break
+        case '0':
+          st.overview()
+          break
       }
     }
     window.addEventListener('keydown', onKey)
@@ -245,6 +257,7 @@ function Ui() {
         <TopBar />
         <BodyList />
         <TimeControls />
+        <CameraControls />
         <FactCard />
         <TourBar />
         <ReopenPanel />

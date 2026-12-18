@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BODIES, BODY_MAP, FACT_POOL, TOUR_ORDER } from '../data/bodies'
 import { SMALL_BODIES } from '../data/small'
 import { isBody, moonsOf, TARGET_MAP } from '../data/targets'
 import { formatDate } from '../lib/format'
+import { CAM_INPUT, zoomStep } from '../state/camInput'
 import { SIM, simDate } from '../state/sim'
 import { SPEEDS, useApp } from '../state/store'
 import {
@@ -10,6 +11,9 @@ import {
   IconCalendar,
   IconCompare,
   IconHelp,
+  IconHome,
+  IconMinus,
+  IconPlus,
   IconMute,
   IconNext,
   IconPause,
@@ -36,7 +40,7 @@ export function TopBar() {
   const toggle = useApp((s) => s.toggle)
   return (
     <header className="topbar">
-      <button className="brand" onClick={overview} aria-label="Orbitarium, kembali ke seluruh tata surya">
+      <button className="brand" onClick={overview} aria-label="Orbitarium, kembali ke seluruh tata surya" data-tip="Orbitarium — kembali ke seluruh tata surya">
         <span className="brand__mark" aria-hidden="true" />
         <span className="brand__name">Orbitarium</span>
       </button>
@@ -77,6 +81,72 @@ export function TopBar() {
         </button>
       </nav>
     </header>
+  )
+}
+
+/* ------------------------------------------------------------------ */
+/** Satu tombol zoom: klik = satu langkah halus, tahan = zoom terus. */
+function ZoomButton({ dir }: { dir: 1 | -1 }) {
+  const timer = useRef<number | null>(null)
+  const held = useRef(false)
+  const stop = () => {
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = null
+    if (held.current) CAM_INPUT.hold = 0
+    held.current = false
+  }
+  useEffect(() => stop, [])
+  const label = dir > 0 ? 'Perbesar' : 'Perkecil'
+  return (
+    <button
+      type="button"
+      className="camctl__btn"
+      aria-label={label}
+      data-tip={label}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return
+        e.preventDefault()
+        stop()
+        zoomStep(dir)
+        timer.current = window.setTimeout(() => {
+          held.current = true
+          CAM_INPUT.hold = dir
+        }, 350)
+      }}
+      onPointerUp={stop}
+      onPointerLeave={stop}
+      onPointerCancel={stop}
+      onContextMenu={(e) => e.preventDefault()}
+      onClick={(e) => {
+        // Klik dari papan ketik (Enter/Spasi) tidak melewati pointerdown.
+        if (e.detail === 0) zoomStep(dir)
+      }}
+    >
+      {dir > 0 ? <IconPlus /> : <IconMinus />}
+    </button>
+  )
+}
+
+/** Tombol zoom di layar dan tombol kembali ke seluruh tata surya. */
+export function CameraControls() {
+  const overview = useApp((s) => s.overview)
+  return (
+    <div className="camctl" role="group" aria-label="Kontrol kamera">
+      <div className="camctl__zoom">
+        <ZoomButton dir={1} />
+        <ZoomButton dir={-1} />
+      </div>
+      <button
+        type="button"
+        className="camctl__home"
+        onClick={overview}
+        aria-label="Kembali ke seluruh tata surya"
+        data-tip="Kembali ke seluruh tata surya"
+      >
+        <IconHome />
+        <span className="camctl__text">Seluruh</span>
+      </button>
+    </div>
   )
 }
 

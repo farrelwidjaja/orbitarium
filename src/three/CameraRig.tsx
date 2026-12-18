@@ -1,15 +1,16 @@
 import { useFrame, useThree } from '@react-three/fiber'
+import { CAM_INPUT } from '../state/camInput'
 import gsap from 'gsap'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three-stdlib'
-import { BODY_MAP } from '../data/bodies'
+import { BODIES, BODY_MAP } from '../data/bodies'
 import { isBody, TARGET_MAP } from '../data/targets'
 import type { BodyId } from '../data/types'
-import { SIM, overviewExtent, systemExtent } from '../state/sim'
+import { SIM, orbitRadius, overviewExtent, systemExtent } from '../state/sim'
 import { cometActivity } from './Minor'
 import { useApp } from '../state/store'
-import { layoutFor } from '../ui/layout'
+import { isDesktop, layoutFor } from '../ui/layout'
 
 const UP = new THREE.Vector3(0, 1, 0)
 
@@ -34,18 +35,108 @@ export function viewDistance(id: string, radius: number, aspect: number) {
   return base * Math.max(1, 0.95 / aspect)
 }
 
+interface OverviewView {
+  w: number
+  h: number
+  /** Pergeseran pusat pandang (setViewOffset) yang dipakai saat ikhtisar. */
+  off: { x: number; y: number }
+}
+
+/** Area layar yang tidak tertutup bilah atas, daftar planet, dan bilah waktu. */
+function safeArea(w: number, h: number) {
+  if (isDesktop(w)) return { l: 236, r: 100, t: 88, b: 104 }
+  return { l: 12, r: 12, t: Math.min(116, h * 0.2), b: Math.min(156, h * 0.38) }
+}
+
+const _p = new THREE.Vector3()
+const _fitCam = new THREE.PerspectiveCamera()
+const fitCache = new Map<string, number>()
+let orbitPts: THREE.Vector3[] | null = null
+let orbitMix = -1
+
+/** Titik-titik di sepanjang orbit tiap planet dan Pluto, termasuk kemiringannya. */
+function orbitPoints(mix: number) {
+  if (orbitPts && Math.abs(orbitMix - mix) < 1e-4) return orbitPts
+  const pts: THREE.Vector3[] = []
+  const axis = new THREE.Vector3(1, 0, 0)
+  for (const b of BODIES) {
+    if (b.id === 'matahari') continue
+    const r = orbitRadius(b, mix)
+    const inc = THREE.MathUtils.degToRad(b.inclinationDeg)
+    for (let i = 0; i < 72; i++) {
+      const a = (i / 72) * Math.PI * 2
+      const v = new THREE.Vector3(Math.cos(a) * r, 0, -Math.sin(a) * r)
+      if (inc) v.applyAxisAngle(axis, inc)
+      pts.push(v)
+    }
+  }
+  orbitPts = pts
+  orbitMix = mix
+  return pts
+}
+
+/**
+ * Jarak kamera terkecil yang membuat seluruh orbit (sampai Pluto) muat di area
+ * layar yang aman. Dihitung dengan memproyeksikan titik-titik orbit sungguhan,
+ * karena sisi orbit yang dekat ke kamera tampak lebih besar dalam perspektif.
+ */
+function fitDistance(mix: number, elev: number, fov: number, view: OverviewView) {
+  const key = `${mix.toFixed(3)}|${elev.toFixed(3)}|${fov}|${view.w}|${view.h}|${Math.round(view.off.x)}|${Math.round(view.off.y)}`
+  const hit = fitCache.get(key)
+  if (hit !== undefined) return hit
+  const { w: W, h: H, off } = view
+  const safe = safeArea(W, H)
+  const pts = orbitPoints(mix)
+  _fitCam.fov = fov
+  _fitCam.aspect = W / H
+  _fitCam.near = 0.1
+  _fitCam.far = 1e7
+  _fitCam.updateProjectionMatrix()
+  const fits = (D: number) => {
+    _fitCam.position.set(0, Math.sin(elev) * D, Math.cos(elev) * D)
+    _fitCam.lookAt(0, 0, 0)
+    _fitCam.updateMatrixWorld()
+    for (const q of pts) {
+      _p.copy(q).project(_fitCam)
+      if (_p.z > 1) return false
+      const x = (_p.x * 0.5 + 0.5) * W - off.x
+      const y = (-_p.y * 0.5 + 0.5) * H - off.y
+      if (x < safe.l || x > W - safe.r || y < safe.t || y > H - safe.b) return false
+    }
+    return true
+  }
+  const E = overviewExtent(mix)
+  let lo = E * 0.5
+  let hi = E * 6
+  if (!fits(hi)) {
+    fitCache.set(key, hi)
+    return hi
+  }
+  for (let i = 0; i < 26; i++) {
+    const mid = (lo + hi) / 2
+    if (fits(mid)) hi = mid
+    else lo = mid
+  }
+  if (fitCache.size > 200) fitCache.clear()
+  fitCache.set(key, hi)
+  return hi
+}
+
 /** Pose kamera untuk melihat seluruh tata surya. */
-export function overviewPose(mix: number, aspect: number, out: { pos: THREE.Vector3; target: THREE.Vector3 }, fov = 45) {
+export function overviewPose(mix: number, aspect: number, out: { pos: THREE.Vector3; target: THREE.Vector3 }, fov = 45, view?: OverviewView) {
   // Ikhtisar memakai jarak orbit Pluto, supaya Pluto dan seluruh orbit luar ikut terlihat.
   const E = overviewExtent(mix)
   const portrait = THREE.MathUtils.clamp((1.2 - aspect) / 0.7, 0, 1)
   const elev = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(30, 52, portrait))
-  const tanV = Math.tan(THREE.MathUtils.degToRad(fov / 2))
-  const tanH = tanV * aspect
-  // Jarak dipilih supaya lingkaran orbit terluar muat secara horizontal dan vertikal.
-  const fitH = (E * 1.08) / tanH
-  const fitV = (E * 1.08 * Math.sin(elev) + E * 0.12) / tanV
-  const D = THREE.MathUtils.clamp(Math.max(fitH, fitV), E * 1.1, E * 2.6)
+  let D: number
+  if (view) D = fitDistance(mix, elev, fov, view)
+  else {
+    const tanV = Math.tan(THREE.MathUtils.degToRad(fov / 2))
+    const tanH = tanV * aspect
+    const fitH = (E * 1.08) / tanH
+    const fitV = (E * 1.08 * Math.sin(elev) + E * 0.12) / tanV
+    D = THREE.MathUtils.clamp(Math.max(fitH, fitV), E * 1.1, E * 2.6)
+  }
   out.target.set(0, 0, 0)
   out.pos.set(0, Math.sin(elev) * D, Math.cos(elev) * D)
   return out
@@ -117,6 +208,7 @@ export function CameraRig() {
 
   const startFlight = (to: string, opts?: { duration?: number }) => {
     flight.current?.tween.kill()
+    CAM_INPUT.pending = 0
     const s = useApp.getState()
     const fromPos = camera.position.clone()
     const fromTarget = controls.target.clone()
@@ -199,11 +291,17 @@ export function CameraRig() {
     const aspect = size.width / size.height
     const extent = systemExtent(SIM.mix)
 
+    // Jarak terjauh yang boleh dicapai lewat gulir atau tombol Perkecil: sedikit
+    // lebih jauh dari tampilan "seluruh tata surya", supaya pose itu tidak
+    // terpotong oleh batas kamera.
+    overviewPose(SIM.mix, aspect, tmp.pose, camera.fov, { w: size.width, h: size.height, off: layoutFor(size.width, size.height, s) })
+    const farLimit = Math.max(extent * 3.2, tmp.pose.pos.distanceTo(tmp.pose.target) * 1.35)
+    controls.maxDistance = farLimit
+
     const f = flight.current
     if (f) {
       const t = f.p.t
       if (f.to === 'ikhtisar') {
-        overviewPose(SIM.mix, aspect, tmp.pose, camera.fov)
         tmp.endPos.copy(tmp.pose.pos)
         tmp.endTarget.copy(tmp.pose.target)
       } else {
@@ -258,7 +356,7 @@ export function CameraRig() {
         lastRadius.current = r
         const rings = isBody(id) ? BODY_MAP[id].rings : undefined
         controls.minDistance = r * (rings ? Math.max(1.7, rings.outer * 0.9) : 1.45)
-        controls.maxDistance = extent * 3
+        controls.maxDistance = farLimit
       }
       lastExtent.current = extent
     } else {
@@ -270,7 +368,25 @@ export function CameraRig() {
       }
       lastExtent.current = extent
       controls.minDistance = SIM.radii.matahari * 1.6
-      controls.maxDistance = extent * 3.2
+      controls.maxDistance = farLimit
+    }
+
+    // Zoom dari tombol Perbesar/Perkecil: jarak kamera ke titik fokus diubah
+    // berangsur-angsur, dengan batas yang sama seperti roda tetikus.
+    if (flight.current) {
+      CAM_INPUT.pending = 0
+    } else if (controls.enabled) {
+      CAM_INPUT.pending += CAM_INPUT.hold * dt * 1.6
+      if (Math.abs(CAM_INPUT.pending) > 1e-4) {
+        const k = 1 - Math.exp(-dt * 9)
+        const step = CAM_INPUT.pending * k
+        tmp.b.copy(camera.position).sub(controls.target)
+        const d0 = tmp.b.length()
+        const d1 = THREE.MathUtils.clamp(d0 * Math.exp(-step), controls.minDistance, controls.maxDistance)
+        if (d0 > 0) camera.position.copy(controls.target).addScaledVector(tmp.b, d1 / d0)
+        const atLimit = (step > 0 && d1 <= controls.minDistance + 1e-6) || (step < 0 && d1 >= controls.maxDistance - 1e-6)
+        CAM_INPUT.pending = atLimit ? 0 : CAM_INPUT.pending - step
+      } else CAM_INPUT.pending = 0
     }
 
     if (controls.enabled) controls.update()

@@ -7,26 +7,11 @@ import { SIM } from '../state/sim'
 import { resolvedQuality, useApp, type ResolvedQuality } from '../state/store'
 import { surfaceMaterial } from './materials'
 import { useBodyPointer } from './useBodyPointer'
+import { moonVisible, smallVisible } from './visibility'
 
 const HOVER = new THREE.Color('#FF6B1A')
 const MOON_SEG: Record<ResolvedQuality, number> = { rendah: 20, sedang: 32, tinggi: 40, ultra: 56 }
 const _cam = new THREE.Vector3()
-
-/** Satelit tampil kalau kamera cukup dekat dengan planet induknya, atau kalau ia sedang dipilih. */
-export function moonVisible(m: MoonInfo, camPos: THREE.Vector3) {
-  const s = useApp.getState()
-  if (s.focus === m.id) return true
-  if (!s.showMoons) return false
-  const pr = SIM.radii[m.parent]
-  return camPos.distanceTo(SIM.positions[m.parent]) < pr * 42 || s.focus === m.parent
-}
-
-/** Komet dan asteroid tampil sesuai sakelar Komet atau Asteroid, atau saat dipilih. */
-export function smallVisible(b: SmallBody) {
-  const s = useApp.getState()
-  if (s.focus === b.id) return true
-  return b.type === 'komet' ? s.showComets : s.showBelt
-}
 
 function Moon({ moon }: { moon: MoonInfo }) {
   const quality = useApp(resolvedQuality)

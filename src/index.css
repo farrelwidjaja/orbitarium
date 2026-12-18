@@ -124,6 +124,8 @@ kbd {
 .modal__box,
 .reopen .btn,
 .factpill,
+.camctl__zoom,
+.camctl__home,
 .showui {
   background: var(--glass);
   border: 1px solid var(--line);
@@ -170,7 +172,8 @@ kbd {
   text-shadow:
     0 1px 3px rgba(0, 0, 0, 0.95),
     0 0 10px rgba(0, 0, 0, 0.85);
-  background: rgba(5, 7, 12, 0.32);
+  background: rgba(5, 7, 12, 0.55);
+  transform-origin: 0 0;
   opacity: 0;
   visibility: hidden;
   transition:
@@ -179,6 +182,24 @@ kbd {
     background 0.2s ease,
     border-color 0.2s ease;
   will-change: transform;
+}
+
+.labels__leads {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.labels__leads line {
+  stroke: rgba(247, 243, 236, 0.42);
+  stroke-width: 1;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.label.is-onglow {
+  background: rgba(5, 7, 12, 0.86);
+  color: var(--text);
 }
 
 .label small {
@@ -411,6 +432,7 @@ kbd {
 .ui .timebar,
 .ui .factcard,
 .ui .factpill,
+.ui .camctl,
 .ui .reopen {
   transition:
     opacity 0.6s var(--ease),
@@ -423,6 +445,7 @@ kbd {
 .ui:not(.is-in) .timebar,
 .ui:not(.is-in) .factcard,
 .ui:not(.is-in) .factpill,
+.ui:not(.is-in) .camctl,
 .ui.is-hidden > * {
   opacity: 0;
   visibility: hidden;
@@ -447,7 +470,8 @@ kbd {
   transition-delay: 1.25s;
 }
 .ui.is-in .factcard,
-.ui.is-in .factpill {
+.ui.is-in .factpill,
+.ui.is-in .camctl {
   transition-delay: 1.5s;
 }
 
@@ -816,6 +840,136 @@ kbd {
 
 .tourbar__controls .iconbtn:nth-child(4) {
   margin-left: auto;
+}
+
+/* Tombol zoom dan kembali ke seluruh tata surya */
+.camctl {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ui .camctl {
+  transition:
+    opacity 0.6s var(--ease),
+    right 0.5s var(--ease),
+    visibility 0s linear 0s;
+}
+
+.ui.has-panel .camctl {
+  right: calc(var(--panel-w) + 32px);
+}
+
+.camctl__zoom {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+}
+
+.camctl__btn,
+.camctl__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  color: var(--text);
+  font-weight: 600;
+  font-size: 13px;
+  border-radius: 999px;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.camctl__btn {
+  width: 44px;
+}
+
+.camctl__home {
+  gap: 6px;
+  padding: 0 14px 0 12px;
+}
+
+.camctl__btn svg,
+.camctl__home svg {
+  width: 19px;
+  height: 19px;
+}
+
+.camctl__btn:hover,
+.camctl__home:hover {
+  background: rgba(255, 107, 26, 0.14);
+}
+
+.camctl__btn:active,
+.camctl__home:active {
+  background: rgba(255, 107, 26, 0.24);
+}
+
+/* Keterangan singkat saat kursor diam di atas tombol atau saat difokus keyboard. */
+[data-tip] {
+  position: relative;
+}
+
+[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(5, 7, 12, 0.92);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-3px);
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease;
+}
+
+.camctl [data-tip]::after {
+  top: 50%;
+  left: auto;
+  right: calc(100% + 10px);
+  transform: translate(3px, -50%);
+}
+
+@media (hover: hover) {
+  [data-tip]:hover::after {
+    opacity: 1;
+    transform: none;
+    transition-delay: 0.35s;
+  }
+  .camctl [data-tip]:hover::after {
+    transform: translate(0, -50%);
+  }
+}
+
+[data-tip]:focus-visible::after {
+  opacity: 1;
+  transform: none;
+}
+
+.camctl [data-tip]:focus-visible::after {
+  transform: translate(0, -50%);
 }
 
 /* Tombol buka lagi panel */
@@ -1763,9 +1917,9 @@ kbd {
     font-size: 12px;
   }
 
-  /* Kartu fakta di bawah bilah atas */
+  /* Kartu fakta di bawah tombol zoom */
   .factcard {
-    top: calc(62px + var(--safe-t));
+    top: calc(114px + var(--safe-t));
     bottom: auto;
     left: 8px;
     right: 8px;
@@ -1780,9 +1934,35 @@ kbd {
   .factpill {
     top: calc(62px + var(--safe-t));
     bottom: auto;
-    right: 8px;
-    height: 38px;
+    right: auto;
+    left: 8px;
+    height: 44px;
     padding: 0 12px;
+  }
+
+  /* Tombol zoom berjajar di kanan atas, di bawah bilah atas. */
+  .camctl {
+    top: calc(62px + var(--safe-t));
+    right: 8px;
+    transform: none;
+    flex-direction: row-reverse;
+    align-items: center;
+  }
+
+  .ui.has-panel .camctl {
+    right: 8px;
+  }
+
+  .camctl__zoom {
+    flex-direction: row-reverse;
+  }
+
+  .camctl__home {
+    padding: 0 12px 0 10px;
+  }
+
+  [data-tip]::after {
+    display: none;
   }
 
   .ui.has-panel .bodylist,
@@ -1823,9 +2003,21 @@ kbd {
   .reopen {
     top: calc(62px + var(--safe-t));
     bottom: auto;
-    right: 8px;
+    right: auto;
     left: 8px;
-    justify-content: center;
+    justify-content: flex-start;
+  }
+
+  /* Di ponsel, tombol Seluruh di kanan atas sudah ada. */
+  .reopen .btn--ghost {
+    display: none;
+  }
+
+  .reopen .btn {
+    max-width: calc(100vw - 220px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .reopen .btn {
@@ -1955,6 +2147,15 @@ kbd {
   }
 }
 
+@media (max-width: 899.98px) and (max-height: 500px) and (orientation: landscape) {
+  /* Ponsel miring: kartu fakta di kiri atas, sejajar tombol zoom. */
+  .factcard {
+    top: calc(62px + var(--safe-t));
+    right: auto;
+    width: min(360px, calc(100vw - 260px));
+  }
+}
+
 @media (max-width: 440px) {
   .brand__name {
     display: none;
@@ -1977,6 +2178,19 @@ kbd {
   }
   .tourbar__controls .iconbtn {
     padding: 0 10px;
+  }
+}
+
+@media (max-width: 375px) {
+  .camctl__text {
+    display: none;
+  }
+  .camctl__home {
+    width: 44px;
+    padding: 0;
+  }
+  .reopen .btn {
+    max-width: calc(100vw - 172px);
   }
 }
 

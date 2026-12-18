@@ -106,6 +106,16 @@ export const IconHome = (p: P) => (
     <ellipse cx="12" cy="12" rx="9" ry="4" />
   </svg>
 )
+export const IconPlus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+)
+export const IconMinus = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 12h14" />
+  </svg>
+)
 export const IconSpark = (p: P) => (
   <svg {...base(p)}>
     <path d="M12 3.5 13.8 10l6.7 2-6.7 2L12 20.5 10.2 14l-6.7-2 6.7-2z" />

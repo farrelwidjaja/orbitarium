@@ -2,6 +2,17 @@
 
 Simulasi tata surya 3D interaktif dalam bahasa Indonesia. Matahari, delapan planet, Pluto (planet katai), 19 satelit yang bisa diklik, komet Halley, Encke, dan 67P dengan ekor debu dan ekor ion, asteroid Ceres, Vesta, dan Bennu, sabuk asteroid, hujan meteor, dan suara latar prosedural. Lengkap dengan Tur Sinematik, panel penjelasan, pencarian yang memaafkan salah ketik, dan perbandingan ukuran.
 
+Coba langsung: https://orbitarium-psi.vercel.app/
+
+## Teknologi
+
+- Vite, React 19, TypeScript
+- three.js lewat React Three Fiber, drei, dan postprocessing (bloom)
+- Shader GLSL prosedural untuk permukaan planet
+- GSAP untuk gerak kamera, zustand untuk keadaan aplikasi
+- Web Audio API untuk suara latar
+- Deploy di Vercel
+
 ## Menjalankan di komputer sendiri
 
 Butuh Node.js 20 atau lebih baru.
